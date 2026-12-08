@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<title>Five Nights of Darkness 4</title>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#000; color:#ddd; font-family:'Special Elite', monospace; overflow:hidden; user-select:none; -webkit-user-select:none; touch-action:none; }
+  button { font-family:inherit; }
+  #menu { position:fixed; inset:0; z-index:4000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; padding:16px;
+    background:linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.9)), url("https://raw.githubusercontent.com/tonyjam87-APP/FNOD-3/main/CAM09%20Bosque.jpg") center/cover; }
+  #menu { overflow-y:auto; justify-content:flex-start; touch-action:pan-y; } #menu > :first-child { margin-top:auto; } #menu > :last-child { margin-bottom:auto; }
+  #menu h1 { font-family:'Creepster', cursive; font-weight:normal; color:#e00; font-size:clamp(40px,8vw,110px); margin:0; line-height:.95; text-shadow:0 0 18px #900, 0 4px 0 #300; }
+  #menu h2 { margin:0; color:#9bf; font-size:clamp(13px,1.8vw,20px); letter-spacing:4px; }
+  .nota { max-width:min(720px,92vw); font-size:clamp(12px,1.4vw,16px); line-height:1.5; color:#bbb; background:rgba(0,0,0,.6); border:1px solid #444; border-radius:8px; padding:12px 16px; text-align:left; }
+  .nota b { color:#f66; }
+  .btn-menu { background:#300; color:#fff; border:2px solid #e00; padding:12px 30px; font-size:clamp(16px,2vw,24px); border-radius:6px; cursor:pointer; letter-spacing:2px; }
+  .btn-menu:disabled { opacity:.6; cursor:wait; } .btn-menu.sec { background:#111; border-color:#666; }
+  #juego { position:fixed; inset:0; display:none; }
+  #mundo3d { position:absolute; inset:0; } #mundo3d canvas { display:block; width:100%; height:100%; }
+  #hud { position:fixed; inset:0; pointer-events:none; display:none; z-index:50; }
+  #mira { position:absolute; left:50%; top:50%; width:6px; height:6px; margin:-3px; border-radius:50%; background:rgba(255,255,255,.55); }
+  #panel { position:absolute; top:12px; left:12px; background:rgba(0,0,0,.5); padding:8px 12px; border-radius:8px; font-size:clamp(12px,1.4vw,16px); line-height:1.7; }
+  .barra { display:inline-block; width:110px; height:9px; border:1px solid #888; vertical-align:middle; margin-left:6px; } .barra i { display:block; height:100%; width:100%; }
+  #aviso { position:absolute; top:14%; left:50%; transform:translateX(-50%); font-size:clamp(14px,2vw,24px); color:#fff; text-shadow:0 0 8px #000, 0 0 3px #000; text-align:center; transition:opacity .3s; opacity:0; width:90%; }
+  #pista { position:absolute; bottom:22%; left:50%; transform:translateX(-50%); font-size:clamp(13px,1.6vw,19px); color:#ffe9a0; text-shadow:0 0 6px #000; }
+  #usoBarra { position:absolute; bottom:18%; left:50%; transform:translateX(-50%); width:220px; height:10px; border:1px solid #ccc; display:none; } #usoBarra i { display:block; height:100%; width:0; background:#3f3; }
+  #pausa { position:fixed; inset:0; z-index:3000; display:none; align-items:center; justify-content:center; flex-direction:column; gap:10px; background:rgba(0,0,0,.7); font-size:clamp(18px,3vw,34px); cursor:pointer; }
+  #tactil { position:fixed; inset:0; z-index:60; display:none; }
+  #joyZona { position:absolute; left:3%; bottom:6%; width:150px; height:150px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.25); }
+  #joyPalo { position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px; border-radius:50%; background:rgba(255,255,255,.3); }
+  #miraZona { position:absolute; right:0; top:0; width:55%; height:100%; }
+  .bt { position:absolute; width:76px; height:76px; border-radius:50%; background:rgba(0,0,0,.45); border:2px solid rgba(255,255,255,.4); color:#fff; font-size:13px; }
+  #bUsar { right:3%; bottom:8%; } .bt.on { background:rgba(60,160,255,.5); border-color:#9cf; } #bCorrer { right:calc(3% + 90px); bottom:4%; } #bLinterna { right:3%; bottom:calc(8% + 90px); }
+  #jumpscare { position:fixed; inset:0; z-index:20000; background:#000; display:none; } #jsVideo { width:100%; height:100%; object-fit:cover; }
+  #pantalla { position:fixed; inset:0; z-index:21000; background:rgba(0,0,0,.92); display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px; text-align:center; padding:16px; }
+  #pantalla h1 { font-family:'Creepster', cursive; font-weight:normal; font-size:clamp(40px,8vw,100px); margin:0; color:#e00; }
+  #pantalla p { font-size:clamp(16px,2.4vw,30px); margin:0; } #pantalla .botones { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  #girar { display:none; position:fixed; inset:0; z-index:60000; background:#000; color:#fff; align-items:center; justify-content:center; font-size:22px; }
+  @media (max-width:900px) and (orientation:portrait) { #girar { display:flex; } }
+</style>
+</head>
+<body>
+<div id="menu">
+  <h1>FIVE NIGHTS<br>OF DARKNESS 4</h1>
+  <h2>PROTOTIPO · PRIMERA PERSONA</h2>
+  <div class="nota">
+    <b>Versión de prueba:</b> por ahora usa el parque y los animatrónicos del FNOD 3. La historia y los personajes nuevos vienen después.<br><br>
+    <b>Objetivo:</b> encendé los 5 generadores del parque (cada uno prende los faroles de su zona) y escapá por el portón de la boletería.<br>
+    <b>Controles:</b> W / S adelante y atrás · A / D girar · el mouse también mira · <b>Shift</b> correr / caminar (queda prendido) · <b>F</b> linterna · <b>E</b> (mantener) encender · Esc pausa.<br>
+    <b>URSAX</b> patrulla desde el principio y te escucha si corrés. <b>VULPIS</b> casi no se ve: alumbralo con la linterna y huye. <b>LYKAON</b> despierta al tercer generador y solo se mueve cuando no lo mirás.
+  </div>
+  <button class="btn-menu" id="btnJugar" disabled onclick="empezar()">CARGANDO... (0%)</button>
+</div>
+<div id="juego"><div id="mundo3d"></div></div>
+<div id="hud">
+  <div id="mira"></div>
+  <div id="panel">⚡ GENERADORES <b id="gensTxt">0/5</b><br>🔦 PILA <span class="barra" id="batBarra"><i></i></span><br>🏃 AGUANTE <span class="barra" id="aguBarra"><i></i></span><br><span id="corrTxt">🚶 CAMINANDO</span></div>
+  <div id="aviso"></div><div id="pista"></div><div id="usoBarra"><i></i></div>
+</div>
+<div id="tactil"><div id="miraZona"></div><div id="joyZona"><div id="joyPalo"></div></div>
+  <button class="bt" id="bUsar">USAR</button><button class="bt" id="bCorrer">CORRER</button><button class="bt" id="bLinterna">🔦</button></div>
+<div id="pausa">PAUSA<small style="font-size:.5em;color:#aaa">Hacé clic para seguir</small></div>
+<div id="flash" style="position:fixed;inset:0;background:#f00;opacity:0;pointer-events:none;z-index:15000"></div>
+<div id="jumpscare"><video id="jsVideo" playsinline preload="auto"></video></div>
+<div id="pantalla"><h1 id="pTitulo"></h1><p id="pTexto"></p><div class="botones" id="pBotones"></div></div>
+<div id="girar">Girá el celular para jugar 🔄</div>
+<script>
+
+/* =====================================================================
+   MOTOR 3D  (Three.js)  —  la cabaña y todo el parque en 3D
+   ===================================================================== */
+const M3 = { listo:false };                 // acá se guarda todo lo del mundo 3D
+const CALIDAD_ALTA = !matchMedia("(pointer:coarse)").matches;      // en el celular: sin sombras y con menos pasto
+const PERS_ALTO = { oso:2.4, lobo:2.1, zorro:1.8, mapache:1.3, ciervo:2.6, murcielago:.6, zorrino:1.1, buho:2.0 };
+const LUGAR_NOMBRE = { cam01:"PORCHE IZQUIERDO", cam02:"BOLETERÍA", cam03:"CAMPAMENTO", cam04:"TIENDA DE RECUERDOS", cam05:"MUELLE",
+                       cam06:"BAÑOS", cam07:"ESCENARIO", cam08:"PORCHE DERECHO", cam09:"BOSQUE" };
+let sacudon = 0, sacudonVentana = 0, mouseX = 0, mouseY = 0;
+// (FNOD 4: la mirada la maneja el juego)
+if (0) window.addEventListener("pointermove", e => { if (e.pointerType === "mouse") { mouseX = e.clientX / innerWidth * 2 - 1; mouseY = e.clientY / innerHeight * 2 - 1; } });
+
+function armar3D(){
+  const T = THREE;
+  const cont = document.getElementById("mundo3d");
+  const ren = new T.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
+  ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, matchMedia("(pointer:coarse)").matches ? 1 : 1.5));   // en el celular, más liviano
+  ren.outputColorSpace = T.SRGBColorSpace;
+  ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.25;
+  if (CALIDAD_ALTA) { ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; }
+  cont.appendChild(ren.domElement);
+  const esc = new T.Scene();
+  esc.background = new T.Color(0x0a1122);
+  esc.fog = new T.FogExp2(0x0b1222, .03);
+  const camJ = new T.PerspectiveCamera(66, 16 / 9, .05, 260);     // los ojos del guardia
+  const camS = new T.PerspectiveCamera(60, 16 / 9, .1, 260);      // cámaras de seguridad
+  // efectos de cámara: brillo de las luces, viñeta y grano de película
+  const comp = new ADDONS.EffectComposer(ren), pRender = new ADDONS.RenderPass(esc, camJ);
+  comp.addPass(pRender);
+  comp.addPass(new ADDONS.UnrealBloomPass(new T.Vector2(512, 288), .6, .5, .8));
+  comp.addPass(new ADDONS.OutputPass());
+  const grano = new ADDONS.ShaderPass({ uniforms:{ tDiffuse:{ value:null }, t:{ value:0 }, vin:{ value:1.3 }, gr:{ value:.05 } },
+    vertexShader:"varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader:"uniform sampler2D tDiffuse; uniform float t, vin, gr; varying vec2 vUv; float h(vec2 c){ return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); } void main(){ vec4 c = texture2D(tDiffuse, vUv); vec2 d = vUv - .5; c.rgb *= clamp(1. - dot(d, d) * vin, 0., 1.); c.rgb += (h(vUv * vec2(1013., 771.) + fract(t)) - .5) * gr; gl_FragColor = c; }" });
+  comp.addPass(grano);
+  Object.assign(M3, { T, ren, esc, camJ, camS, comp, pRender, grano });
+
+  /* ---------- texturas realistas generadas con ruido (color + relieve) ---------- */
+  let semilla = 7; const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const hash = (x, y, s = 0) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const md = (a, p) => ((a % p) + p) % p;
+  const ruidoP = (x, y, px, py, s = 0) => {                       // ruido que se repite sin cortes (px, py = período)
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const X0 = md(xi, px), X1 = md(xi + 1, px), Y0 = md(yi, py), Y1 = md(yi + 1, py);
+    const a = hash(X0, Y0, s), b = hash(X1, Y0, s), c = hash(X0, Y1, s), d = hash(X1, Y1, s);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const fbmP = (u, v, px, py, oct = 4, s = 0) => { let t = 0, a = .5, f = 1; for (let i = 0; i < oct; i++) { t += a * ruidoP(u * px * f, v * py * f, px * f, py * f, s + i); f *= 2; a *= .5; } return t / (1 - Math.pow(.5, oct)); };
+  const voronoiP = (u, v, p, s = 0) => {                         // celdas (piedras, piedritas)
+    const x = u * p, y = v * p, xi = Math.floor(x), yi = Math.floor(y); let d1 = 9, d2 = 9, id = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const cx = xi + i, cy = yi + j, hx = hash(md(cx, p), md(cy, p), s), hy = hash(md(cx, p), md(cy, p), s + 7);
+      const dx = cx + .15 + hx * .7 - x, dy = cy + .15 + hy * .7 - y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < d1) { d2 = d1; d1 = d; id = hash(md(cx, p), md(cy, p), s + 3); } else if (d < d2) d2 = d;
+    }
+    return { d1, d2, id };
+  };
+  const N = CALIDAD_ALTA ? 512 : 256;
+  const texGen = (fn, fuerza = 2.5, n = N) => {
+    const cm = document.createElement("canvas"); cm.width = cm.height = n; const gm = cm.getContext("2d"), im = gm.createImageData(n, n);
+    const alt = new Float32Array(n * n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = fn(x / n, 1 - y / n), i = y * n + x;
+      im.data[i * 4] = r[0]; im.data[i * 4 + 1] = r[1]; im.data[i * 4 + 2] = r[2]; im.data[i * 4 + 3] = 255; alt[i] = r[3]; }
+    gm.putImageData(im, 0, 0);
+    const cn = document.createElement("canvas"); cn.width = cn.height = n; const gn = cn.getContext("2d"), nm = gn.createImageData(n, n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const dx = (alt[y * n + md(x + 1, n)] - alt[y * n + md(x - 1, n)]) * fuerza * n / 256, dy = (alt[md(y - 1, n) * n + x] - alt[md(y + 1, n) * n + x]) * fuerza * n / 256;
+      const l = Math.hypot(dx, dy, 1), i = (y * n + x) * 4;
+      nm.data[i] = (-dx / l * .5 + .5) * 255; nm.data[i + 1] = (-dy / l * .5 + .5) * 255; nm.data[i + 2] = (1 / l * .5 + .5) * 255; nm.data[i + 3] = 255;
+    }
+    gn.putImageData(nm, 0, 0);
+    const map = new T.CanvasTexture(cm), normalMap = new T.CanvasTexture(cn);
+    map.colorSpace = T.SRGBColorSpace;
+    for (const t of [map, normalMap]) { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; }
+    return { map, normalMap };
+  };
+  const mezcla = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const cl = x => Math.max(0, Math.min(1, x));
+  // troncos redondos apilados (paredes de la cabaña por dentro)
+  const TX_TRONCOS = texGen((u, v) => {
+    const n = 6, k = v * n, i = Math.floor(k), t = k - i, perfil = Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2));
+    const veta = fbmP(u, v, 3, 140, 3, i), mancha = fbmP(u, v, 4, 6, 4, 9), nudo = ruidoP(u * 9, v * 6, 9, 6, 40 + i);
+    let c = mezcla([96, 64, 38], [128, 88, 52], hash(i, 2)); c = c.map(x => x * (.55 + .45 * perfil) * (.78 + .35 * veta) * (.8 + .3 * mancha));
+    if (nudo > .86) c = c.map(x => x * .55);
+    if (perfil < .2) c = [22, 15, 10];
+    return [...c, perfil * .9 + veta * .12];
+  }, 3);
+  // tablas del piso
+  const TX_PISO = texGen((u, v) => {
+    const n = 7, k = u * n, b = Math.floor(k), t = k - b, j = hash(b, 5), corte = Math.abs(md(v + j, 1) - .5) > .497;
+    const veta = fbmP(u, v + j, 160, 3, 3, b), sucio = fbmP(u, v, 5, 5, 4, 77);
+    let c = mezcla([62, 42, 26], [96, 66, 40], hash(b, 1)).map(x => x * (.75 + .4 * veta) * (.7 + .4 * sucio));
+    const borde = t < .025 || t > .975 || corte;
+    if (borde) c = [14, 10, 7];
+    return [...c, borde ? 0 : .6 + veta * .15];
+  }, 2.5);
+  // tablas de afuera, gastadas por la lluvia
+  const TX_EXT = texGen((u, v) => {
+    const n = 5, k = u * n, b = Math.floor(k), t = k - b;
+    const veta = fbmP(u, v, 180, 4, 3, b + 20), moho = fbmP(u, v, 4, 4, 5, 31);
+    let c = mezcla([74, 62, 50], [100, 86, 70], hash(b, 9)).map(x => x * (.7 + .45 * veta));
+    c = mezcla(c, [40, 52, 34], cl((moho - .55) * 2.2) * .7);
+    const borde = t < .03 || t > .97; if (borde) c = [16, 13, 10];
+    return [...c, borde ? 0 : .5 + veta * .25];
+  }, 3);
+  // piedra (chimenea, fogón)
+  const TX_PIEDRA = texGen((u, v) => {
+    const { d1, d2, id } = voronoiP(u, v, 6), mortero = d2 - d1 < .07, gr = fbmP(u, v, 16, 16, 4, 3);
+    let c = mezcla([70, 66, 60], [118, 108, 96], id).map(x => x * (.7 + .45 * gr));
+    if (mortero) c = [34, 31, 28];
+    return [...c, mortero ? 0 : .55 + .35 * cl((d2 - d1) * 4) + gr * .15];
+  }, 3);
+  // corteza de pino
+  const TX_CORTEZA = texGen((u, v) => {
+    const r = fbmP(u, v, 10, 2, 4, 11), surco = 1 - Math.abs(2 * r - 1), gr = fbmP(u, v, 30, 30, 3, 12);
+    const c = mezcla([30, 24, 20], [92, 72, 56], surco * .8 + gr * .2);
+    return [...c, surco * .8 + gr * .2];
+  }, 4);
+  // suelo del bosque: pasto, tierra y agujas de pino
+  const TX_SUELO = texGen((u, v) => {
+    const a = fbmP(u, v, 4, 4, 5, 50), b = fbmP(u, v, 24, 24, 3, 51), pinocha = ruidoP(u * 90, v * 90, 90, 90, 52);
+    let c = mezcla([30, 42, 22], [50, 64, 32], b);
+    c = mezcla(c, [52, 40, 28], cl((a - .45) * 3));
+    if (pinocha > .84) c = mezcla(c, [72, 56, 36], .55);
+    return [...c, a * .5 + b * .4 + (pinocha > .84 ? .1 : 0)];
+  }, 3);
+  // tierra del sendero con piedritas
+  const TX_TIERRA = texGen((u, v) => {
+    const { d1, id } = voronoiP(u, v, 20, 5), gr = fbmP(u, v, 8, 8, 4, 60), piedrita = d1 < .16 && id > .72;
+    let c = mezcla([66, 52, 38], [92, 74, 54], gr); if (piedrita) c = mezcla([60, 56, 50], [84, 80, 72], id);
+    const borde = Math.min(u, 1 - u); c = mezcla(c, [40, 50, 28], cl(1 - borde * 6) * .0);
+    return [...c, gr * .3 + (piedrita ? .5 - d1 : 0)];
+  }, 3);
+  // tejas de madera del techo
+  const TX_TEJAS = texGen((u, v) => {
+    const filas = 10, f = Math.floor(v * filas), t = v * filas - f, off = f % 2 ? .5 : 0, col = Math.floor((u * 8 + off)), tc = u * 8 + off - col;
+    const gr = fbmP(u, v, 60, 6, 3, f), musgo = fbmP(u, v, 3, 3, 4, 70);
+    let c = mezcla([46, 38, 32], [70, 58, 48], hash(col, f)).map(x => x * (.55 + .45 * t) * (.8 + .3 * gr));
+    c = mezcla(c, [44, 56, 30], cl((musgo - .55) * 2.5) * .6);
+    const borde = tc < .025 || tc > .975 || t < .06; if (borde) c = [12, 10, 9];
+    return [...c, borde ? 0 : t * .7 + gr * .1];
+  }, 3);
+  const TX_AGUA = texGen((u, v) => { const a = fbmP(u, v, 8, 8, 4, 90); return [20, 30, 40, a]; }, 1.2, 256);
+
+  // texturas con transparencia (dibujadas)
+  const lienzo = (w, h, dibujar) => { const c = document.createElement("canvas"); c.width = w; c.height = h; dibujar(c.getContext("2d"), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const texRama = lienzo(256, 128, (g, w, h) => {
+    g.lineCap = "round";
+    g.strokeStyle = "#3a2a1c"; g.lineWidth = 3; g.beginPath(); g.moveTo(2, h / 2); g.quadraticCurveTo(w * .5, h / 2 + 4, w - 6, h / 2 + 10); g.stroke();
+    for (let i = 0; i < 900; i++) {
+      const t = Math.pow(rnd(), .8), x = 4 + t * (w - 12), y = h / 2 + t * t * 10, lado = rnd() < .5 ? -1 : 1, ang = (.35 + rnd() * .55) * lado + .25, L = (10 + rnd() * 26) * (1 - t * .45);
+      const k = 30 + rnd() * 40 | 0; g.strokeStyle = `rgb(${k * .45 | 0},${k + 18},${k * .55 | 0})`; g.lineWidth = 1.1 + rnd() * .9;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang) * L * .5 + L * .4, y + Math.sin(ang) * L); g.stroke();
+    }
+  });
+  const texPasto = lienzo(128, 128, (g, w, h) => {
+    for (let i = 0; i < 70; i++) {
+      const x = 8 + rnd() * (w - 16), alto = h * (.45 + rnd() * .55), inc = (rnd() - .5) * 40, k = 40 + rnd() * 50 | 0;
+      g.fillStyle = `rgb(${k * .7 + (rnd() < .2 ? 40 : 0) | 0},${k + 25},${k * .45 | 0})`;
+      g.beginPath(); g.moveTo(x - 2.5, h); g.quadraticCurveTo(x + inc * .3, h - alto * .5, x + inc, h - alto); g.quadraticCurveTo(x + inc * .3 + 1, h - alto * .5, x + 2.5, h); g.fill();
+    }
+  });
+  const texNiebla = lienzo(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, "rgba(255,255,255,.5)"); gr.addColorStop(.5, "rgba(255,255,255,.18)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const texCartel = (txt, fondo = "#2a1a0e", color = "#e8d2a0", w = 512, h = 128, fuente = 64) => lienzo(w, h, (g) => {
+    g.fillStyle = fondo; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${rnd() < .5 ? "0,0,0" : "255,230,200"},${rnd() * .08})`; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 30, 1 + rnd() * 2); }
+    g.strokeStyle = "#120a04"; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = color; g.font = `bold ${fuente}px Georgia, serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.globalAlpha = .9; g.fillText(txt, w / 2, h / 2 + 4); g.globalAlpha = 1;
+    for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(20,12,6,${rnd() * .5})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1 + rnd() * 3); }
+  });
+  const texLlama = lienzo(64, 128, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h * .78, 2, w / 2, h * .7, h * .6);
+    gr.addColorStop(0, "rgba(255,255,200,1)"); gr.addColorStop(.25, "rgba(255,190,60,.95)"); gr.addColorStop(.6, "rgba(230,70,10,.6)"); gr.addColorStop(1, "rgba(120,0,0,0)");
+    g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2, 0); g.bezierCurveTo(w, h * .45, w, h, w / 2, h); g.bezierCurveTo(0, h, 0, h * .45, w / 2, 0); g.fill();
+  });
+  const texGrieta = lienzo(256, 256, (g, w, h) => {
+    g.strokeStyle = "rgba(230,240,255,.9)"; g.lineWidth = 1.6;
+    for (let r = 0; r < 14; r++) { let x = w * .55, y = h * .45, a = rnd() * 6.3; g.beginPath(); g.moveTo(x, y);
+      for (let s = 0; s < 6; s++) { a += rnd() * .8 - .4; x += Math.cos(a) * 22; y += Math.sin(a) * 22; g.lineTo(x, y); } g.stroke(); }
+    for (let k = 1; k < 4; k++) { g.beginPath(); g.arc(w * .55, h * .45, k * 22, 0, 7); g.stroke(); }
+  });
+  const texPantalla = lienzo(128, 96, (g, w, h) => {
+    g.fillStyle = "#031a08"; g.fillRect(0, 0, w, h); g.fillStyle = "#3f3"; g.font = "12px monospace";
+    g.fillText("CAM 01  CAM 02", 8, 20); g.fillText("CAM 03  CAM 04", 8, 38); g.fillText("CAM 05  CAM 06", 8, 56); g.fillText("> SISTEMA OK_", 8, 82);
+  });
+
+  /* ---------- materiales (con relieve y brillo real) ---------- */
+  const std = (tx, tile, extra = {}) => { const m = new T.MeshStandardMaterial({ map:tx.map, normalMap:tx.normalMap, roughness:.88, metalness:0, ...extra }); m.userData.tile = tile; return m; };
+  const plano = (color, extra = {}) => new T.MeshStandardMaterial({ color, roughness:.85, metalness:0, ...extra });
+  const MAT = {
+    pared: std(TX_TRONCOS, 1.6), paredExt: std(TX_EXT, 2.2), piso: std(TX_PISO, 2.2), techo: std(TX_PISO, 2.6, { color:0x8a7a6a }),
+    tejado: std(TX_TEJAS, 2.2), puerta: std(TX_EXT, 1.3, { color:0xb09070 }), madera: std(TX_PISO, 1.4, { color:0xc0a080 }), maderaOsc: std(TX_EXT, 1.4, { color:0x8a7060 }),
+    piedra: std(TX_PIEDRA, 1.3), corteza: std(TX_CORTEZA, 1.4), tierraM: std(TX_TIERRA, 2.5),
+    negro: new T.MeshBasicMaterial({ color:0x000000 }),
+    metal: plano(0x26262a, { metalness:.7, roughness:.45 }), hierro: plano(0x4a4a50, { metalness:.8, roughness:.5 }),
+    rojo: plano(0x5a1012), tela: plano(0x4a0c0c, { roughness:1 }), crema: plano(0x8c7a5a), verdeOsc: plano(0x203018),
+    lona: plano(0x4a5233, { side:T.DoubleSide, roughness:1 }),
+    vidrio: new T.MeshStandardMaterial({ color:0x9ab4d0, transparent:true, opacity:.15, roughness:.05, metalness:.2, depthWrite:false }),
+    agua: new T.MeshStandardMaterial({ color:0x050c14, roughness:.12, metalness:.35, normalMap:TX_AGUA.normalMap, normalScale:new T.Vector2(.6, .6) }),
+    foco: new T.MeshBasicMaterial({ color:0xffd9a0 }),
+    farolVidrio: new T.MeshStandardMaterial({ color:0x2a2010, emissive:0xffb050, emissiveIntensity:4 }),
+  };
+  MAT.agua.normalMap.repeat.set(14, 14);
+  // las texturas mantienen su tamaño real en cualquier caja o cilindro (no se estiran)
+  const uvCaja = (geo, w, h, d, tile) => { const uv = geo.attributes.uv, dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    for (let f = 0; f < 6; f++) for (let i = 0; i < 4; i++) { const k = f * 4 + i; uv.setXY(k, uv.getX(k) * dims[f][0] / tile, uv.getY(k) * dims[f][1] / tile); } };
+  const sombras = m => { if (CALIDAD_ALTA) { m.castShadow = true; m.receiveShadow = true; } return m; };
+  const caja = (w, h, d, mat, x = 0, y = 0, z = 0, padre = esc) => { const g = new T.BoxGeometry(w, h, d); if (mat.userData && mat.userData.tile) uvCaja(g, w, h, d, mat.userData.tile);
+    const m = sombras(new T.Mesh(g, mat)); m.position.set(x, y, z); m.userData.solido = h >= .5; padre.add(m); return m; };
+  const cil = (r1, r2, h, mat, x = 0, y = 0, z = 0, padre = esc, lados = 10) => { const g = new T.CylinderGeometry(r1, r2, h, lados);
+    if (mat.userData && mat.userData.tile) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.PI * 2 * Math.max(r1, r2) / mat.userData.tile, uv.getY(i) * h / mat.userData.tile); }
+    const m = sombras(new T.Mesh(g, mat)); m.position.set(x, y, z); padre.add(m); return m; };
+  const cartel = (txt, w, h, x, y, z, padre, rotY = 0, opts = {}) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map:texCartel(txt, opts.fondo, opts.color, 512, 128, opts.fuente || 64), roughness:.9 })); m.position.set(x, y, z); m.rotation.y = rotY; padre.add(m); return m; };
+  const luces = [];
+  const farol = (x, z, padre, alto = 3.2, intens = 40, color = 0xffc070) => {          // farol de hierro con vidrio que brilla
+    cil(.06, .1, alto, MAT.metal, x, alto / 2, z, padre, 8);
+    cil(.16, .16, .08, MAT.metal, x, alto - .32, z, padre, 4).rotation.y = Math.PI / 4;
+    const b = new T.Mesh(new T.CylinderGeometry(.13, .1, .34, 4), MAT.farolVidrio); b.rotation.y = Math.PI / 4; b.position.set(x, alto - .12, z); padre.add(b);
+    const tapa = new T.Mesh(new T.ConeGeometry(.24, .2, 4), MAT.metal); tapa.rotation.y = Math.PI / 4; tapa.position.set(x, alto + .15, z); padre.add(tapa);
+    const l = new T.PointLight(color, intens, 24, 2); l.position.set(x, alto - .2, z); padre.add(l);
+    luces.push({ l, base:intens, b }); return l;
+  };
+
+  /* ---------- cielo, luna y estrellas ---------- */
+  const hemi = new T.HemisphereLight(0x6a7cb0, 0x0c0b08, .5); esc.add(hemi);
+  const luna = new T.DirectionalLight(0xa8bce8, .9); luna.position.set(60, 55, -60); esc.add(luna); esc.add(luna.target);
+  if (CALIDAD_ALTA) { luna.castShadow = true; luna.shadow.mapSize.set(2048, 2048); const sc = luna.shadow.camera; sc.left = sc.bottom = -75; sc.right = sc.top = 75; sc.near = 1; sc.far = 220; luna.shadow.bias = -.0006; luna.shadow.normalBias = .04; }
+  const lunaM = new T.Mesh(new T.SphereGeometry(7, 24, 16), new T.MeshBasicMaterial({ color:0xf4f6e8, fog:false })); lunaM.position.set(125, 34, -125); esc.add(lunaM);
+  const halo = new T.Mesh(new T.SphereGeometry(12, 24, 16), new T.MeshBasicMaterial({ color:0x8090b0, transparent:true, opacity:.1, fog:false, depthWrite:false })); halo.position.copy(lunaM.position); esc.add(halo);
+  { const g = new T.BufferGeometry(), p = [];
+    for (let i = 0; i < 1400; i++) { const a = rnd() * Math.PI * 2, b = rnd() * Math.PI * .45 + .05, r = 220; p.push(Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r); }
+    g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+    esc.add(new T.Points(g, new T.PointsMaterial({ color:0xc8d4ff, size:.8, fog:false, sizeAttenuation:true }))); }
+  Object.assign(M3, { hemi, luna, luces });
+
+  /* ---------- terreno con lomas (plano donde están los lugares y los senderos) ---------- */
+  const SENDEROS = [[[0,22.5],[0,-1.5]], [[0,-1.5],[0,-23]], [[0,-1.5],[-24,4.8]], [[-24,4.8],[-29,26]], [[-24,4.8],[-24.8,-15]],
+                    [[0,-1.5],[22,4.8]], [[22,4.8],[22,-18]], [[-5.5,27.5],[-26,30]], [[5.5,27.5],[22,8]]];
+  const distSendero = (x, z) => Math.min(...SENDEROS.map(([[x1,z1],[x2,z2]]) => {
+    const vx = x2 - x1, vz = z2 - z1, t = Math.max(0, Math.min(1, ((x - x1) * vx + (z - z1) * vz) / (vx * vx + vz * vz)));
+    return Math.hypot(x - (x1 + vx * t), z - (z1 + vz * t)); }));
+  const lejosDeSendero = (x, z, d) => distSendero(x, z) > d;
+  const CLAROS = [[0, 26, 9], [0, -1.6, 7.5], [0, -26.5, 9], [-30, 30.4, 7], [-27, 4.8, 7], [-26, -19.8, 7], [27.5, 4.8, 4.5], [24, -21, 6]];
+  const enLago = (x, z) => Math.hypot(x - 43, (z - 5) / 1.3);
+  const altura = (x, z) => {
+    const dl = enLago(x, z); if (dl < 15) return -.9 * cl((15 - dl) / 4) ;
+    let d = Math.min(distSendero(x, z) - 1.5, ...CLAROS.map(([cx, cz, r]) => Math.hypot(x - cx, z - cz) - r), dl - 15);
+    const k = cl(d / 7); return k * k * (fbmP(x / 300 + .5, z / 300 + .5, 6, 6, 4, 123) - .3) * 5;
+  };
+  M3.altura = altura; M3.SENDEROS = SENDEROS; M3.colArboles = [];
+  { const seg = CALIDAD_ALTA ? 200 : 110, g = new T.PlaneGeometry(260, 260, seg, seg); g.rotateX(-Math.PI / 2);
+    const p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) { p.setY(i, altura(p.getX(i), p.getZ(i))); uv.setXY(i, uv.getX(i) * 260 / 6, uv.getY(i) * 260 / 6); }
+    g.computeVertexNormals();
+    const suelo = new T.Mesh(g, new T.MeshStandardMaterial({ map:TX_SUELO.map, normalMap:TX_SUELO.normalMap, roughness:.95 })); suelo.receiveShadow = CALIDAD_ALTA; esc.add(suelo); }
+  for (const [[x1,z1],[x2,z2]] of SENDEROS) {
+    const L = Math.hypot(x2 - x1, z2 - z1), g = new T.PlaneGeometry(2.6, L);
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2.6 / 2.5, uv.getY(i) * L / 2.5);
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ map:TX_TIERRA.map, normalMap:TX_TIERRA.normalMap, roughness:.95, polygonOffset:true, polygonOffsetFactor:-2 }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(x2 - x1, z2 - z1); m.position.set((x1 + x2) / 2, .012, (z1 + z2) / 2); m.receiveShadow = CALIDAD_ALTA; esc.add(m);
+  }
+
+  /* ---------- lago ---------- */
+  const lago = new T.Mesh(new T.CircleGeometry(15.5, 48), MAT.agua); lago.rotation.x = -Math.PI / 2; lago.position.set(43, -.25, 5); lago.scale.set(1, 1.3, 1); esc.add(lago);
+  M3.agua = MAT.agua;
+
+  const lam = (o) => new T.MeshStandardMaterial({ roughness:.85, ...o });
+
+  /* =================== LA CABAÑA =================== */
+  const CAB = { x0:-3.5, x1:3.5, z0:23, z1:29, alto:3 };
+  const cab = new T.Group(); esc.add(cab);
+  const piso = caja(7, .1, 6, MAT.piso, 0, -.03, 26, cab);
+  caja(7, .1, 6, MAT.techo, 0, 3.05, 26, cab);
+  // pared de atrás
+  caja(7.3, 3, .16, MAT.pared, 0, 1.5, 29, cab);
+  // pared del frente con la ventana (x -1.1..1.1, y 1.1..2.3)
+  caja(2.4, 3, .16, MAT.pared, -2.3, 1.5, 23, cab); caja(2.4, 3, .16, MAT.pared, 2.3, 1.5, 23, cab);
+  caja(2.2, 1.1, .16, MAT.pared, 0, .55, 23, cab); caja(2.2, .7, .16, MAT.pared, 0, 2.65, 23, cab);
+  caja(2.3, .08, .3, MAT.maderaOsc, 0, 1.08, 23.05, cab);                       // alféizar
+  const vidrio = new T.Mesh(new T.PlaneGeometry(2.2, 1.2), MAT.vidrio); vidrio.position.set(0, 1.7, 23.02); cab.add(vidrio);
+  const grieta = new T.Mesh(new T.PlaneGeometry(2.2, 1.2), new T.MeshBasicMaterial({ map:texGrieta, transparent:true, opacity:0, depthWrite:false })); grieta.position.set(0, 1.7, 23.04); cab.add(grieta);
+  caja(.08, 1.2, .1, MAT.maderaOsc, 0, 1.7, 23.03, cab); caja(2.2, .08, .1, MAT.maderaOsc, 0, 1.7, 23.03, cab);   // marco en cruz
+  // paredes de los costados con el hueco de la puerta (z 26.9..28.1, alto 2.2)
+  for (const s of [-1, 1]) {
+    const x = s * 3.5;
+    caja(.16, 3, 3.9, MAT.pared, x, 1.5, 24.95, cab); caja(.16, 3, .9, MAT.pared, x, 1.5, 28.55, cab); caja(.16, .8, 1.2, MAT.pared, x, 2.6, 27.5, cab);
+    caja(.24, .1, 1.36, MAT.maderaOsc, x, 2.22, 27.5, cab); caja(.24, 2.2, .1, MAT.maderaOsc, x, 1.1, 26.85, cab); caja(.24, 2.2, .1, MAT.maderaOsc, x, 1.1, 28.15, cab);
+    // porche
+    caja(3.2, .15, 4, MAT.madera, s * 5.1, .07, 27.5, cab);
+    for (const zz of [25.6, 29.4]) caja(.1, 1, .1, MAT.maderaOsc, s * 6.6, .6, zz, cab);
+    caja(.08, .08, 3.9, MAT.maderaOsc, s * 6.6, 1.05, 27.5, cab);
+    caja(.12, 2.8, .12, MAT.maderaOsc, s * 6.6, 1.5, 25.6, cab); caja(.12, 2.8, .12, MAT.maderaOsc, s * 6.6, 1.5, 29.4, cab);
+  }
+  // techo a dos aguas (cumbrera de adelante hacia atrás)
+  for (const s of [-1, 1]) { const t = caja(4.6, .12, 6.8, MAT.tejado, s * 2.05, 3.62, 26, cab); t.rotation.z = -s * Math.atan(1.2 / 4); }
+  for (const s of [-1, 1]) { const t = caja(3.4, .1, 4.2, MAT.tejado, s * 5.15, 2.95, 27.5, cab); t.rotation.z = -s * .22; }   // alero de los porches
+  { const sh = new T.Shape(); sh.moveTo(-3.6, 0); sh.lineTo(3.6, 0); sh.lineTo(0, 1.2); sh.lineTo(-3.6, 0);
+    for (const z of [22.95, 29.05]) { const m = new T.Mesh(new T.ShapeGeometry(sh), lam({ map:MAT.paredExt.map, side:T.DoubleSide })); m.position.set(0, 3, z); cab.add(m); } }
+  // chimenea: adentro (pared izquierda, z 24..25.2) y afuera sobre el techo
+  caja(.82, 3, .3, MAT.piedra, -3.01, 1.5, 24.0, cab); caja(.82, 3, .3, MAT.piedra, -3.01, 1.5, 25.2, cab);   // costados del hogar
+  caja(.82, 2, .9, MAT.piedra, -3.01, 2.0, 24.6, cab);                         // arriba de la boca
+  caja(.05, 1, .9, MAT.negro, -3.38, .5, 24.6, cab);                           // fondo negro (hollín)
+  for (const z of [24.17, 25.03]) caja(.75, 1, .04, lam({ color:0x1a1512 }), -3.0, .5, z, cab);
+  caja(.95, .14, 1.7, MAT.piedra, -3.0, 1.07, 24.6, cab);                      // repisa
+  caja(.7, 1.9, .9, MAT.piedra, -3.2, 4.0, 24.6, cab);
+  // fuego
+  const fuegoG = new T.Group(); fuegoG.position.set(-3.0, .05, 24.6); cab.add(fuegoG);
+  for (let i = 0; i < 3; i++) { const l = new T.Mesh(new T.PlaneGeometry(.55, .75), new T.MeshBasicMaterial({ map:texLlama, transparent:true, blending:T.AdditiveBlending, depthWrite:false, side:T.DoubleSide }));
+    l.position.y = .37; l.rotation.y = i * Math.PI / 3; fuegoG.add(l); }
+  for (let i = 0; i < 3; i++) { const t = cil(.07, .07, .6, MAT.maderaOsc, -3.0, .08, 24.45 + i * .15, cab, 6); t.rotation.x = Math.PI / 2; t.rotation.z = .3 * (i - 1); }
+  const brasas = new T.Mesh(new T.CircleGeometry(.3, 12), new T.MeshBasicMaterial({ color:0x401000 })); brasas.rotation.x = -Math.PI / 2; brasas.position.set(-3.0, .035, 24.6); cab.add(brasas);
+  const luzFuego = new T.PointLight(0xff7a2a, 0, 9, 2); luzFuego.position.set(-2.45, .6, 24.6); cab.add(luzFuego);
+  // pila de 10 troncos (4, 3, 2, 1): se usan de arriba hacia abajo
+  const troncosM = []; const filasP = [4, 3, 2, 1];
+  filasP.forEach((cant, f) => { for (let i = 0; i < cant; i++) {
+    const t = cil(.11, .11, .75, MAT.madera, -3.05, .12 + f * .2, 23.38 + f * .11 + i * .22 - (cant - 1) * .0, cab, 8); t.rotation.z = Math.PI / 2;
+    t.position.z = 23.62 + (i - (cant - 1) / 2) * .22; troncosM.push(t); } });
+  const troncoVuela = cil(.11, .11, .75, MAT.madera, 0, -10, 0, cab, 8); troncoVuela.rotation.z = Math.PI / 2;
+  // escritorio, monitor, teléfono y lámpara
+  caja(2, .07, .85, MAT.madera, 0, .78, 23.6, cab);
+  for (const [x, z] of [[-.9, 23.25], [.9, 23.25], [-.9, 23.95], [.9, 23.95]]) caja(.07, .78, .07, MAT.maderaOsc, x, .39, z, cab);
+  caja(.55, .42, .45, MAT.metal, -.5, 1.03, 23.55, cab);
+  const pantalla = new T.Mesh(new T.PlaneGeometry(.44, .32), new T.MeshBasicMaterial({ map:texPantalla })); pantalla.position.set(-.5, 1.04, 23.79); cab.add(pantalla);
+  const luzPantalla = new T.PointLight(0x40ff60, 1.2, 3, 2); luzPantalla.position.set(-.5, 1.1, 24.1); cab.add(luzPantalla);
+  caja(.3, .08, .18, MAT.rojo, .45, .86, 23.7, cab);
+  // estantes, perchero y póster (pared derecha)
+  for (const y of [1.2, 1.7, 2.2]) { caja(.32, .05, 1.6, MAT.madera, 3.3, y, 24.4, cab);
+    for (let i = 0; i < 4; i++) cil(.07, .07, .2 + rnd() * .12, lam({ color:new T.Color().setHSL(rnd(), .35, .25) }), 3.3, y + .13, 23.8 + i * .38 + rnd() * .1, cab, 8); }
+  cil(.035, .035, 1.8, MAT.maderaOsc, 3.15, .9, 25.9, cab, 6);
+  for (let i = 0; i < 3; i++) { const g = caja(.03, .03, .3, MAT.maderaOsc, 3.15, 1.75, 25.9, cab); g.rotation.y = i * 1.05; }
+  cil(.18, .22, .14, MAT.maderaOsc, 3.15, 1.86, 25.9, cab, 10); cil(.3, .3, .02, MAT.maderaOsc, 3.15, 1.8, 25.9, cab, 12);
+  cartel("BOSQUE ENCANTADO", 1.2, .3, 3.41, 2.55, 25.9, cab, -Math.PI / 2, { fuente:46 });
+  // trampilla en el piso (bisagra del lado del jugador; el borde lejano se levanta)
+  const hueco = new T.Mesh(new T.PlaneGeometry(1, 1), MAT.negro); hueco.rotation.x = -Math.PI / 2; hueco.position.set(0, .004, 25.1); cab.add(hueco);
+  const trampa = new T.Group(); trampa.position.set(0, .03, 24.6); cab.add(trampa);   // bisagra del lado del escritorio: se abre hacia vos
+  caja(1.04, .05, 1.04, MAT.maderaOsc, 0, 0, .52, trampa);
+  caja(.1, .03, .1, MAT.hierro, 0, .04, .95, trampa);
+  const traba = caja(1.3, .06, .1, MAT.hierro, 0, .06, 25.1, cab);
+  const luzFarol = new T.PointLight(0xffa040, 0, 4, 2); luzFarol.position.set(0, .3, 25.1); cab.add(luzFarol);
+  // lamparita colgando del techo
+  cil(.01, .01, .4, MAT.metal, 0, 2.8, 26.3, cab, 4);
+  const bombita = new T.Mesh(new T.SphereGeometry(.07, 8, 6), MAT.foco); bombita.position.set(0, 2.57, 26.3); cab.add(bombita);
+  const luzCabana = new T.PointLight(0xffc27a, 7, 14, 2); luzCabana.position.set(0, 2.45, 26.3); cab.add(luzCabana);
+  if (CALIDAD_ALTA) { luzCabana.castShadow = true; luzCabana.shadow.mapSize.set(512, 512); luzCabana.shadow.bias = -.003; luzCabana.shadow.radius = 3; }
+  // puertas (bisagra en el borde de atrás; abren hacia afuera)
+  const puertas = {};
+  for (const [l, s] of [["Izq", -1], ["Der", 1]]) {
+    const piv = new T.Group(); piv.position.set(s * 3.5, 0, 28.1); piv.userData.noSolido = true; cab.add(piv);
+    const hoja = caja(.07, 2.18, 1.18, MAT.puerta, 0, 1.09, -.59, piv);
+    for (const y of [.5, 1.7]) caja(.09, .1, 1.1, MAT.maderaOsc, 0, y, -.59, piv);
+    caja(.12, .06, .12, MAT.hierro, -s * .05, 1.05, -1.05, piv);
+    puertas[l] = { piv, hoja, ang:-s * 1.75, rota:false };
+  }
+  // postigos de la ventana (afuera, abren contra la pared)
+  const postigosM = [];
+  for (const s of [-1, 1]) {
+    const piv = new T.Group(); piv.position.set(s * 1.12, 1.7, 22.88); piv.userData.noSolido = true; cab.add(piv);
+    caja(1.1, 1.24, .05, MAT.puerta, -s * .55, 0, 0, piv);
+    for (const y of [-.4, 0, .4]) caja(1.05, .06, .07, MAT.maderaOsc, -s * .55, y, -.02, piv);
+    postigosM.push({ piv, s, ang:s * -2.95 }); piv.rotation.y = s * -2.95;
+  }
+  { const l = new T.PointLight(0x8fa8e0, 5, 3.2, 2); l.position.set(0, 1.9, 22.7); cab.add(l); }   // luna que entra por la ventana
+  // luz del porche
+  for (const s of [-1, 1]) { const l = new T.PointLight(0xffb060, 10, 9, 2); l.position.set(s * 4.4, 2.6, 26.6); cab.add(l); luces.push({ l, base:10 });
+    const b = new T.Mesh(new T.SphereGeometry(.08, 8, 6), MAT.foco); b.position.set(s * 3.7, 2.55, 26.6); cab.add(b); luces[luces.length - 1].b = b; }
+  Object.assign(M3, { cab, puertas, postigosM, trampa, traba, luzFarol, fuegoG, luzFuego, brasas, troncosM, troncoVuela, luzCabana, bombita, pantalla, luzPantalla, grieta, vidrio });
+
+  /* =================== LOS LUGARES DEL PARQUE =================== */
+  // cada lugar: grupo girado para que la cámara mire hacia -z local; el animatrónico se para en (0, alto, 0)
+  const LUG = {};
+  const lugar = (cam, x, z, ang, armar, opts = {}) => {
+    const g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ang; esc.add(g);
+    armar(g);
+    const spot = new T.Vector3(...(opts.spot || [0, 0, 0])); g.localToWorld(spot);
+    const cp = new T.Vector3(...(opts.cam || [1, 2.8, 5.6])); g.localToWorld(cp);
+    const mira = new T.Vector3(...(opts.mira || [0, 1.3, -1.2])); g.localToWorld(mira);
+    LUG[cam] = { g, spot, cp, mira };
+  };
+  // CAM 02 · boletería y arco de entrada
+  lugar("cam02", -30, 30.4, Math.PI / 2, g => {
+    caja(2.2, 2.6, 2, MAT.madera, -3.2, 1.3, -3, g); const t = caja(2.6, .15, 2.4, MAT.rojo, -3.2, 2.7, -3, g); t.rotation.z = .1;
+    caja(1, .7, .05, MAT.negro, -3.2, 1.6, -1.98, g); cartel("BOLETERÍA", 1.6, .4, -3.2, 2.3, -1.97, g, 0, { fuente:60 });
+    for (const x of [-2.2, 2.2]) caja(.35, 4.2, .35, MAT.maderaOsc, x + 1.5, 2.1, -4.5, g);
+    caja(5, .5, .3, MAT.maderaOsc, 1.5, 4.3, -4.5, g); cartel("BOSQUE ENCANTADO", 4.6, 1.0, 1.5, 4.95, -4.4, g, 0, { fondo:"#3a0d0d", fuente:58 });
+    for (const x of [.6, 2.4]) { cil(.12, .12, 1, MAT.hierro, x, .5, -4.5, g, 8); for (let i = 0; i < 3; i++) { const b = caja(.7, .04, .04, MAT.hierro, x, .85, -4.5, g); b.rotation.y = i * 1.05; } }
+    farol(3.2, -1.8, g);
+  }, { spot:[1.5, 0, -2.2] , mira:[0.8, 1.6, -3] });
+  // CAM 04 · tienda de recuerdos
+  lugar("cam04", -27, 4.8, Math.PI / 2, g => {
+    caja(6, 3, 4, MAT.paredExt, 0, 1.5, -5, g); const tj = caja(6.6, .15, 4.6, MAT.tejado, 0, 3.1, -5, g); tj.rotation.x = -.08;
+    caja(1.2, 2.1, .05, MAT.puerta, -1.4, 1.05, -2.98, g); caja(2, 1.1, .05, MAT.negro, 1.3, 1.6, -2.98, g);
+    const v = new T.Mesh(new T.PlaneGeometry(2, 1.1), new T.MeshBasicMaterial({ color:0x6a4a20, transparent:true, opacity:.5 })); v.position.set(1.3, 1.6, -2.95); g.add(v);
+    for (let i = 0; i < 6; i++) { const t = caja(1, .05, 1, i % 2 ? MAT.crema : MAT.rojo, -2.5 + i, 2.5, -2.5, g); t.rotation.x = .45; }
+    cartel("RECUERDOS", 3, .6, 0, 3.6, -2.9, g, 0, { fondo:"#1e2a14", fuente:70 });
+    cil(.4, .4, .9, MAT.madera, 2.6, .45, -2.3, g, 12); caja(1.4, .9, .6, MAT.madera, -2.6, .45, -2.4, g);
+    farol(3.3, -.6, g);
+  }, { spot:[0, 0, -1.2] });
+  // CAM 06 · baños
+  lugar("cam06", -26, -19.8, Math.PI / 2, g => {
+    caja(6.5, 2.8, 3.4, MAT.paredExt, 0, 1.4, -4.6, g); caja(7, .15, 4, MAT.tejado, 0, 2.9, -4.6, g);
+    for (const [x, t] of [[-1.5, "HOMBRES"], [1.5, "MUJERES"]]) { caja(1.1, 2.05, .05, MAT.puerta, x, 1.03, -2.88, g); cartel(t, 1.3, .32, x, 2.35, -2.86, g, 0, { fuente:66 }); }
+    caja(.8, .9, .5, MAT.crema, 0, .45, -2.6, g);
+    farol(3.6, -1.4, g);
+  }, { spot:[0, 0, -1.3] });
+  // CAM 07 · escenario
+  lugar("cam07", 0, -26.5, 0, g => {
+    caja(9, 1, 5, MAT.madera, 0, .5, -3.5, g); caja(9.4, 4.5, .3, MAT.maderaOsc, 0, 3.2, -6.1, g);
+    for (const x of [-4.3, 4.3]) caja(.4, 5, .4, MAT.maderaOsc, x, 2.5, -1.1, g);
+    caja(9, .6, .3, MAT.maderaOsc, 0, 5, -1.1, g); cartel("EL SHOW DE LOS LEÑADORES", 7, .55, 0, 5, -.94, g, 0, { fondo:"#3a0d0d", fuente:44 });
+    for (const s of [-1, 1]) { const cort = new T.Mesh(new T.PlaneGeometry(2.2, 4), MAT.tela); cort.position.set(s * 3.1, 3, -1.25); g.add(cort); }
+    const tronco = cil(.45, .5, .6, MAT.madera, 2.2, 1.3, -3.6, g, 12);
+    for (let r = 0; r < 3; r++) for (let i = -2; i <= 2; i++) caja(1.4, .1, .4, MAT.madera, i * 1.7, .45, 2 + r * 1.3, g);
+    for (let i = 0; i < 9; i++) { const b = new T.Mesh(new T.SphereGeometry(.06, 6, 4), new T.MeshBasicMaterial({ color:[0xff5050, 0xffd050, 0x50ff80][i % 3] })); b.position.set(-4 + i, 4.6 - Math.sin(i / 8 * Math.PI) * .5, -1); g.add(b); }
+    farol(5.4, 1.4, g); const l = new T.PointLight(0xff8060, 8, 12, 2); l.position.set(0, 4, -1.6); g.add(l); luces.push({ l, base:8 });
+  }, { spot:[-.8, 1, -3], cam:[1.2, 3.1, 7.2], mira:[0, 2, -3] });
+  // CAM 03 · campamento
+  lugar("cam03", 0, -1.6, 0.35, g => {
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; caja(.3, .22, .3, MAT.piedra, Math.cos(a) * .7 + 1.8, .11, Math.sin(a) * .7 - 2.5, g); }
+    for (let i = 0; i < 4; i++) { const t = cil(.07, .07, .8, MAT.maderaOsc, 1.8, .15, -2.5, g, 6); t.rotation.z = Math.PI / 2; t.rotation.y = i * .8; }
+    const brasa = new T.PointLight(0xff5a1a, 4, 6, 2); brasa.position.set(1.8, .5, -2.5); g.add(brasa);
+    for (const [x, z, r] of [[-.2, -3.6, .3], [3.6, -2.3, -1.2]]) { const t = cil(.25, .25, 2, MAT.madera, x, .25, z, g, 10); t.rotation.z = Math.PI / 2; t.rotation.y = r; }
+    caja(2.2, .08, .9, MAT.madera, -2.6, .78, -2.2, g); for (const z of [-2.8, -1.6]) caja(2.2, .06, .3, MAT.madera, -2.6, .45, z, g);
+    for (const x of [-3.5, -1.7]) caja(.08, .78, .8, MAT.maderaOsc, x, .39, -2.2, g);
+    const carpa = new T.Mesh(new T.ConeGeometry(1.6, 2, 4, 1, true), MAT.lona); carpa.position.set(-1, 1, -5.5); carpa.rotation.y = Math.PI / 4; g.add(carpa);
+    caja(.5, .6, .3, MAT.verdeOsc, .4, .3, -1.6, g);
+    farol(-3.2, -.4, g);
+  }, { spot:[.6, 0, -1.4] });
+  // CAM 05 · muelle del lago
+  lugar("cam05", 27.5, 4.8, -Math.PI / 2, g => {
+    caja(2.2, .12, 9, MAT.madera, 0, .4, -4, g);
+    for (let z = .5; z > -8.6; z -= 1.8) for (const x of [-1, 1]) cil(.1, .1, 1.4, MAT.maderaOsc, x, -.2, z, g, 6);
+    const bote = new T.Group(); bote.position.set(2.3, .12, -5); bote.rotation.y = .3; g.add(bote);
+    caja(1.1, .35, 2.6, MAT.madera, 0, 0, 0, bote); caja(.9, .1, .2, MAT.maderaOsc, 0, .2, 0, bote);
+    const remo = caja(.06, .06, 2, MAT.maderaOsc, .6, .25, .3, bote); remo.rotation.y = .4;
+    cartel("NO NADAR", 1.1, .3, -1.4, 1.3, -.4, g, Math.PI / 2, { fuente:66 }); caja(.08, 1.2, .08, MAT.maderaOsc, -1.4, .6, -.4, g);
+    farol(1.5, -.3, g, 3, 18, 0xbfd0ff);
+  }, { spot:[0, .46, -2.6], cam:[-1.8, 3, 5.5], mira:[0, 1.2, -3.5] });
+  // CAM 09 · bosque (solo árboles y la luna)
+  lugar("cam09", 24, -21, -Math.PI / 4, g => {
+    const t = cil(.35, .4, 4, MAT.maderaOsc, -1.6, .35, -2.2, g, 8); t.rotation.z = Math.PI / 2 - .1; t.rotation.y = .4;
+    for (let i = 0; i < 5; i++) cil(.3, .35, .4, MAT.madera, -3 + i * 1.5 + rnd(), .2, -4 - rnd() * 3, g, 8);
+  }, { spot:[.6, 0, -1.6], cam:[.6, 2.2, 5.2], mira:[0, 2.0, -4] });
+  // porches (cámaras de afuera mirando a cada puerta)
+  LUG.cam01 = { spot:new T.Vector3(-4.9, .15, 27.5), cp:new T.Vector3(-10.5, 3.4, 22.3), mira:new T.Vector3(-4.2, 1.2, 27.6) };
+  LUG.cam08 = { spot:new T.Vector3(4.9, .15, 27.5), cp:new T.Vector3(10.5, 3.4, 22.3), mira:new T.Vector3(4.2, 1.2, 27.6) };
+  M3.LUG = LUG;
+  const ir = new T.PointLight(0xdfe8ff, 0, 16, 1.6); esc.add(ir); M3.ir = ir;     // luz infrarroja de las cámaras de seguridad
+
+  /* ---------- pinos de verdad: tronco con corteza y ramas con agujas ---------- */
+  const pinoGeo = (H, sem) => {                                   // follaje: ramas (tarjetas cruzadas) en pisos
+    const pos = [], nor = [], uvs = [], idx = []; let v0 = 0;
+    const quad = (a, b, c, d, n) => { for (const p of [a, b, c, d]) { pos.push(...p); nor.push(...n); } uvs.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); v0 += 4; };
+    const pisos = 11;
+    for (let k = 0; k < pisos; k++) {
+      const f = k / (pisos - 1), y = H * (.28 + f * .68), L = H * (.27 - f * .22) * (.85 + hash(k, sem) * .3), ramas = 7 - Math.floor(f * 3), caida = L * .32, ancho = L * .55;
+      for (let r = 0; r < ramas; r++) {
+        const a = r / ramas * Math.PI * 2 + hash(k, r + sem) * .9, cx = Math.cos(a), cz = Math.sin(a), px = -cz, pz = cx;
+        const nx = cx * .7, ny = .7, nz = cz * .7;
+        const b0 = [0, y, 0], b1 = [cx * L, y - caida, cz * L];
+        // tarjeta acostada (vista de arriba) y tarjeta parada (vista de costado)
+        quad([b0[0] - px * ancho * .15, b0[1], b0[2] - pz * ancho * .15], [b1[0] - px * ancho * .5, b1[1], b1[2] - pz * ancho * .5],
+             [b1[0] + px * ancho * .5, b1[1], b1[2] + pz * ancho * .5], [b0[0] + px * ancho * .15, b0[1], b0[2] + pz * ancho * .15], [nx, ny, nz]);
+        quad([b0[0], b0[1] - ancho * .2, b0[2]], [b1[0], b1[1] - ancho * .45, b1[2]], [b1[0], b1[1] + ancho * .45, b1[2]], [b0[0], b0[1] + ancho * .2, b0[2]], [nx, ny, nz]);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2)); g.setIndex(idx);
+    return g;
+  };
+  const matRama = new T.MeshStandardMaterial({ map:texRama, alphaTest:.45, side:T.DoubleSide, roughness:.9, color:0x9ab08a });
+  const ponerInst = (geo, mat, lista, sombra = true) => {
+    const im = new T.InstancedMesh(geo, mat, lista.length), m = new T.Matrix4();
+    lista.forEach((mm, i) => im.setMatrixAt(i, mm)); im.frustumCulled = false; if (CALIDAD_ALTA && sombra) { im.castShadow = true; im.receiveShadow = true; }
+    esc.add(im); return im;
+  };
+  { const VARIANTES = [12, 15, 10].map((H, s) => ({ H, fol:pinoGeo(H, s * 13), tr:(() => { const g = new T.CylinderGeometry(.12, .38, H, 9); g.translate(0, H / 2, 0);
+        const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.6, uv.getY(i) * H / 1.4); return g; })(), m:[] }));
+    let n = 0, intentos = 0; const max = CALIDAD_ALTA ? 520 : 260;
+    while (n < max && intentos++ < 30000) {
+      const x = rnd() * 160 - 80, z = rnd() * 160 - 80;
+      if (CLAROS.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r + 1.5)) continue;
+      if (enLago(x, z) < 17) continue;
+      if (!lejosDeSendero(x, z, 2.6)) continue;
+      const v = VARIANTES[Math.floor(rnd() * 3)], s = .7 + rnd() * .6, q = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), rnd() * 6.28);
+      v.m.push(new T.Matrix4().compose(new T.Vector3(x, altura(x, z) - .2, z), q, new T.Vector3(s, s * (.9 + rnd() * .3), s))); M3.colArboles.push([x, z, .3 * s]); n++;
+    }
+    for (const v of VARIANTES) { ponerInst(v.tr, MAT.corteza, v.m); ponerInst(v.fol, matRama, v.m); }
+  }
+
+  /* ---------- pasto alto, piedras y troncos caídos ---------- */
+  { const g = new T.BufferGeometry(), pos = [], uvs = [], idx = [];
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3, c = Math.cos(a) * .35, s = Math.sin(a) * .35, b = i * 4;
+      pos.push(-c, 0, -s, c, 0, s, c, .5, s, -c, .5, -s); uvs.push(0, 0, 1, 0, 1, 1, 0, 1); idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const nor = g.attributes.normal; for (let i = 0; i < nor.count; i++) nor.setXYZ(i, 0, 1, 0);
+    const mat = new T.MeshStandardMaterial({ map:texPasto, alphaTest:.4, side:T.DoubleSide, roughness:1 });
+    const lista = []; const max = CALIDAD_ALTA ? 7000 : 2000; let intentos = 0;
+    while (lista.length < max && intentos++ < 60000) {
+      const x = rnd() * 120 - 60, z = rnd() * 120 - 60;
+      if (Math.abs(x) < 7.5 && z > 21 && z < 31) continue;                         // ni adentro ni en los porches
+      if (enLago(x, z) < 15.5) continue;
+      if (!lejosDeSendero(x, z, 1.45)) continue;
+      if (CLAROS.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r * .55) && rnd() < .8) continue;
+      const s = .6 + rnd() * .9;
+      lista.push(new T.Matrix4().compose(new T.Vector3(x, altura(x, z) - .02, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), rnd() * 6), new T.Vector3(s, s * (.7 + rnd() * .8), s)));
+    }
+    const im = ponerInst(g, mat, lista, false); if (CALIDAD_ALTA) im.receiveShadow = true;
+    im.instanceColor = new T.InstancedBufferAttribute(new Float32Array(lista.length * 3), 3);
+    for (let i = 0; i < lista.length; i++) { const c = new T.Color().setHSL(.2 + rnd() * .08, .35, .35 + rnd() * .25); im.setColorAt(i, c); }
+  }
+  { const geos = [0, 1, 2].map(s => { const g = new T.IcosahedronGeometry(1, 2), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const v = new T.Vector3().fromBufferAttribute(p, i), k = .75 + ruidoP(v.x * 1.7 + 9, v.y * 1.7 + v.z * 1.3 + 9, 64, 64, s) * .5; p.setXYZ(i, v.x * k, v.y * k * .65, v.z * k); }
+      g.computeVertexNormals(); return { g, m:[] }; });
+    let n = 0, intentos = 0;
+    while (n < 160 && intentos++ < 9000) {
+      let x, z;
+      if (n < 40) { const a = rnd() * 6.28, r = 15 + rnd() * 1.6; x = 43 + Math.cos(a) * r; z = 5 + Math.sin(a) * r * 1.3; if (Math.abs(z - 4.8) < 2.5 && x < 40) continue; }   // orilla del lago
+      else { x = rnd() * 140 - 70; z = rnd() * 140 - 70; if (CLAROS.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r)) continue; if (!lejosDeSendero(x, z, 2)) continue; if (enLago(x, z) < 15) continue; }
+      const s = .25 + rnd() * rnd() * 1.2, v = geos[n % 3];
+      if (s > .5) M3.colArboles.push([x, z, s * .7]);
+      v.m.push(new T.Matrix4().compose(new T.Vector3(x, altura(x, z) - s * .25, z), new T.Quaternion().setFromEuler(new T.Euler(rnd() * .4, rnd() * 6, rnd() * .4)), new T.Vector3(s, s, s))); n++;
+    }
+    const matRoca = std(TX_PIEDRA, 2, { color:0x9a9488 }); matRoca.normalScale = new T.Vector2(.5, .5);
+    for (const v of geos) ponerInst(v.g, matRoca, v.m);
+  }
+  /* ---------- niebla baja que se mueve ---------- */
+  { const nieblas = [], mat = new T.MeshBasicMaterial({ map:texNiebla, transparent:true, depthWrite:false, color:0xa8b4cc, opacity:.22 });
+    for (let i = 0; i < (CALIDAD_ALTA ? 70 : 30); i++) {
+      const base = CLAROS[i % CLAROS.length], a = rnd() * 6.28, r = 4 + rnd() * 14;
+      const nx = base[0] + Math.cos(a) * r, nz = base[1] + Math.sin(a) * r; if (Math.abs(nx) < 9 && nz > 19 && nz < 33) continue;   // adentro de la cabaña no
+      const m = new T.Mesh(new T.PlaneGeometry(9 + rnd() * 8, 2.2 + rnd() * 1.5), mat.clone()); m.material.opacity = .05 + rnd() * .09;
+      m.position.set(base[0] + Math.cos(a) * r, .7 + rnd() * .8, base[1] + Math.sin(a) * r); m.userData.v = (rnd() - .5) * .4; m.renderOrder = 2;
+      esc.add(m); nieblas.push(m);
+    }
+    M3.nieblas = nieblas; }
+
+  /* ---------- animatrónicos (las fotos de ustedes, paradas en 3D) ---------- */
+  const carga = new T.TextureLoader(); carga.setCrossOrigin("anonymous");
+  const PERS = {};
+  const crearPers = (q, nombre = q) => {
+    const geo = new T.PlaneGeometry(1, 1); geo.translate(0, .5, 0);
+    const mat = new T.MeshStandardMaterial({ transparent:true, alphaTest:.45, side:T.DoubleSide, depthWrite:true, roughness:.75 });
+    const m = new T.Mesh(geo, mat); m.visible = false; m.castShadow = CALIDAD_ALTA; esc.add(m);
+    PERS[nombre] = { m, q, alto:PERS_ALTO[q], asp:.6 };
+    return carga.loadAsync(IMG[q]).then(t => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; PERS[nombre].asp = t.image.width / t.image.height; });
+  };
+  const esperas = ["oso", "lobo", "zorro", "mapache", "ciervo", "zorrino", "buho"].map(q => crearPers(q));
+  esperas.push(crearPers("murcielago", "batIzq"), crearPers("murcielago", "batDer"));
+  M3.PERS = PERS;
+
+  const ajustar = () => { const w = innerWidth, h = innerHeight; ren.setSize(w, h); comp.setPixelRatio(ren.getPixelRatio()); comp.setSize(w, h); camJ.aspect = camS.aspect = w / h; camJ.updateProjectionMatrix(); camS.updateProjectionMatrix(); };
+  addEventListener("resize", ajustar); ajustar();
+  M3.listo = true;
+  return Promise.all(esperas);
+}
+
+
+/* =====================================================================
+   FIVE NIGHTS OF DARKNESS 4 — prototipo en primera persona
+   (por ahora usa el parque y los animatrónicos del FNOD 3)
+   ===================================================================== */
+const R3 = "https://raw.githubusercontent.com/tonyjam87-APP/FNOD-3/main/";
+const U = n => R3 + encodeURIComponent(n);
+const R4 = "https://raw.githubusercontent.com/tonyjam87-APP/FNOD-4/main/";          // lo propio del 4 (videos caminando, modelos)
+const U4 = n => R4 + encodeURIComponent(n);
+const IMG = { oso:U("Oso.png"), lobo:U("Lobo.png"), zorro:U("Zorro.png"), mapache:U("Mapache.png"), ciervo:U("Ciervo.png"),
+              murcielago:U("Murcielago.png"), zorrino:U("Zorrino.png"), buho:U("Buho.png") };
+const JSV = { oso:U("Jumpscare Oso.mp4"), lobo:U("Jumpscare Lobo.mp4"), zorro:U("Jumpscare Zorro.mp4") };
+const NOMBRES = { oso:"URSAX", lobo:"LYKAON", zorro:"VULPIS" };
+// modelos 3D (si los subís al repo con estos nombres, el juego los usa en vez de las imágenes)
+const MODELOS = { oso:"Oso.glb", lobo:"Lobo.glb", zorro:"Zorro.glb" };
+const GIRO_MODELO = { oso:0, lobo:0, zorro:0 };
+// videos caminando (recortados: mitad izquierda color, mitad derecha transparencia). Si están en el repo, se usan en vez de la imagen
+const CAMINAR = { oso:"Caminar Oso.mp4", lobo:"Caminar Lobo.mp4", zorro:"Caminar Zorro.mp4" };       // si un modelo camina de espaldas, poné Math.PI acá
+const videoCache = {};
+const PARAMS = new URLSearchParams(location.search);
+const ES_TACTIL = matchMedia("(pointer:coarse)").matches;
+let THREE = null, ADDONS = {};
+const motor3D = Promise.all(["three", "three/addons/postprocessing/EffectComposer.js", "three/addons/postprocessing/RenderPass.js", "three/addons/postprocessing/UnrealBloomPass.js",
+  "three/addons/postprocessing/OutputPass.js", "three/addons/postprocessing/ShaderPass.js", "three/addons/loaders/GLTFLoader.js"].map(u => import(u)))
+  .then(([m, ...a]) => { THREE = m; a.forEach(x => Object.assign(ADDONS, x)); return armar3D(); });
+
+/* ---------- precarga ---------- */
+(function precargar(){
+  const btn = document.getElementById("btnJugar"), total = 1 + Object.keys(JSV).length; let ok = 0, mal = 0;
+  const act = () => {
+    if (mal && ok + mal >= total) { btn.disabled = false; btn.textContent = "ERROR AL CARGAR - TOCÁ PARA REINTENTAR"; btn.onclick = () => location.reload(); return; }
+    btn.textContent = ok >= total ? "A JUGAR" : `CARGANDO... (${Math.floor(ok / total * 100)}%)`; if (ok >= total) btn.disabled = false;
+  };
+  motor3D.then(() => { prepararMundo(); ok++; act(); }, e => { console.error(e); mal++; act(); });
+  for (const k in JSV) {
+    const bajar = n => fetch(JSV[k]).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(buf => { videoCache[k] = URL.createObjectURL(new Blob([buf], { type:"video/mp4" })); ok++; act(); })
+      .catch(() => { if (n < 3) setTimeout(() => bajar(n + 1), 1500); else { mal++; act(); } });
+    bajar(1);
+  }
+})();
+
+/* ---------- sonidos sintetizados ---------- */
+let actx = null;
+function ctx(){ if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } if (actx && actx.state === "suspended") actx.resume(); return actx; }
+function ruido(dur, filtro, frec, vol, ataque = .01){
+  const c = ctx(); if (!c || vol <= .001) return;
+  const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(); s.buffer = b;
+  const f = c.createBiquadFilter(); f.type = filtro; f.frequency.value = frec;
+  const g = c.createGain(); g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(vol, c.currentTime + ataque); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur);
+  s.connect(f); f.connect(g); g.connect(c.destination); s.start();
+}
+function tono(f0, f1, dur, vol, tipo = "sawtooth"){
+  const c = ctx(); if (!c) return;
+  const o = c.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f0, c.currentTime); o.frequency.exponentialRampToValueAtTime(f1, c.currentTime + dur);
+  const g = c.createGain(); g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+}
+const sfx = {
+  paso(v = .18){ ruido(.09, "lowpass", 380, v, .003); },
+  pasoPesado(v){ ruido(.18, "lowpass", 160, v, .004); tono(60, 35, .15, v * .6, "sine"); },
+  latido(v){ tono(70, 45, .12, v, "sine"); setTimeout(() => tono(65, 40, .12, v * .8, "sine"), 180); },
+  click(){ ruido(.04, "highpass", 2500, .25, .001); },
+  generador(){ tono(55, 110, .6, .25, "square"); setTimeout(() => ruido(1.2, "lowpass", 250, .3, .2), 300); },
+  pila(){ tono(600, 900, .12, .15, "triangle"); setTimeout(() => tono(900, 1300, .15, .15, "triangle"), 110); },
+  grito(){ ruido(1.2, "bandpass", 900, .9, .005); tono(420, 90, 1.1, .35); tono(630, 140, 1, .25, "square"); },
+  alerta(){ tono(300, 120, .5, .25); ruido(.4, "bandpass", 900, .3); },
+  porton(){ ruido(1.4, "lowpass", 500, .5, .05); tono(90, 50, 1.2, .3, "square"); },
+};
+
+/* ======================= ESTADO ======================= */
+let jugando = false, pausado = false, listoMundo = false;
+const J = { x:0, z:27.2, y:0, yaw:0, pitch:0, aguante:100, bateria:100, linterna:true, paso:0, bob:0, corriendo:false, movido:0 };
+const tecla = {}; let joy = { x:0, y:0 }, modoCorrer = false, botonUsar = false;
+let colCajas = [], colCirc = [], gens = [], pilas = [], porton = null, salidaAbierta = false, linterna = null, ENEM = {};
+let usoT = 0, aviso = "", avisoT = 0, latidoT = 0, nodos = [];
+const GEN_POS = [[3.6, 1.6, 0, "CAMPAMENTO"], [-27.5, 9, 0, "TIENDA"], [-27, -24.5, 0, "BAÑOS"], [6.5, -24, 0, "ESCENARIO"], [35.2, 4.8, .46, "MUELLE"]];
+const PILA_POS = [[1.6, 25.4, .03], [24.5, -19.5, 0], [-33.8, 32.2, 0], [-5.5, -21.5, 0], [-22.6, -12, 0]];
+const SALIDA = { x:-34.5, z:28.9 };
+const MUELLE = { x0:27.3, x1:36.4, z0:3.75, z1:5.85 };
+
+/* ======================= ARMAR EL MUNDO DEL 4 ======================= */
+function prepararMundo(){
+  if (listoMundo) return; listoMundo = true;
+  const T = THREE, esc = M3.esc, cam = M3.camJ;
+  cam.fov = 72; cam.updateProjectionMatrix(); esc.add(cam);
+  // linterna
+  linterna = new T.SpotLight(0xfff0d8, 70, 30, .44, .55, 1.5); linterna.position.set(.25, -.2, 0); cam.add(linterna);
+  linterna.target.position.set(.1, -.15, -1); cam.add(linterna.target);
+  if (CALIDAD_ALTA) { linterna.castShadow = true; linterna.shadow.mapSize.set(512, 512); linterna.shadow.bias = -.002; }
+  // puertas de la cabaña abiertas
+  for (const [l, s] of [["Izq", -1], ["Der", 1]]) M3.puertas[l].piv.rotation.y = -s * 1.75;
+  M3.traba.visible = false;
+  // choques: todo lo que es sólido a la altura del cuerpo
+  esc.updateMatrixWorld(true);
+  const b = new T.Box3();
+  esc.traverse(o => { if (!o.isMesh || !o.userData.solido) return;
+    let p = o.parent, enPiv = false; while (p) { if (p.userData.noSolido) enPiv = true; p = p.parent; } if (enPiv) return;
+    b.setFromObject(o); if (b.min.y > 1.6 || b.max.y < .3) return;
+    colCajas.push({ x0:b.min.x, x1:b.max.x, z0:b.min.z, z1:b.max.z, alto:b.max.y > 1.5 }); });
+  colCirc = (M3.colArboles || []).slice();
+  const wp = new T.Vector3();
+  for (const o of M3.luces) if (o.b) { o.b.getWorldPosition(wp); if (wp.y > 2) colCirc.push([wp.x, wp.z, .18]); o.b.material = o.b.material.clone(); }
+  // generadores
+  const matCuerpo = new T.MeshStandardMaterial({ color:0x27331f, roughness:.55, metalness:.6 }), matMetal = new T.MeshStandardMaterial({ color:0x222, roughness:.5, metalness:.8 });
+  for (const [x, z, y, nombre] of GEN_POS) {
+    const g = new T.Group(); g.position.set(x, y, z); esc.add(g);
+    const cuerpo = new T.Mesh(new T.BoxGeometry(1.1, .8, .7), matCuerpo); cuerpo.position.y = .55; g.add(cuerpo);
+    const base = new T.Mesh(new T.BoxGeometry(1.25, .15, .85), matMetal); base.position.y = .08; g.add(base);
+    const caño = new T.Mesh(new T.CylinderGeometry(.05, .05, .5), matMetal); caño.position.set(.4, 1.1, .2); g.add(caño);
+    for (const s of [-1, 1]) { const r = new T.Mesh(new T.CylinderGeometry(.18, .18, .1, 16), matMetal); r.rotation.x = Math.PI / 2; r.position.set(s * .35, .55, .36); g.add(r); }
+    const foco = new T.Mesh(new T.SphereGeometry(.07, 10, 8), new T.MeshStandardMaterial({ color:0x300000, emissive:0xff2020, emissiveIntensity:3 })); foco.position.set(-.35, 1.0, 0); g.add(foco);
+    const luz = new T.PointLight(0xff3020, 1.2, 4, 2); luz.position.set(-.35, 1.2, 0); g.add(luz);
+    if (CALIDAD_ALTA) { cuerpo.castShadow = cuerpo.receiveShadow = true; }
+    colCajas.push({ x0:x - .65, x1:x + .65, z0:z - .45, z1:z + .45, alto:false });
+    gens.push({ x, z, y, nombre, g, foco, luz, on:false });
+  }
+  // pilas para la linterna
+  for (const [x, z, y] of PILA_POS) {
+    const m = new T.Mesh(new T.CylinderGeometry(.06, .06, .22, 12), new T.MeshStandardMaterial({ color:0x111, emissive:0x40ff60, emissiveIntensity:1.6, metalness:.6, roughness:.3 }));
+    m.position.set(x, y + .14, z); m.rotation.z = Math.PI / 2; esc.add(m); pilas.push({ x, z, m, tomada:false });
+  }
+  // portón cerrado en el arco de la entrada (la salida)
+  { const g = new T.Group(); g.position.set(SALIDA.x, 0, SALIDA.z); esc.add(g); const mat = new T.MeshStandardMaterial({ color:0x2b2b2e, metalness:.8, roughness:.45 });
+    for (let i = 0; i < 15; i++) { const v = new T.Mesh(new T.CylinderGeometry(.03, .03, 2.6, 6), mat); v.position.set(0, 1.3, -2.1 + i * .3); g.add(v); }
+    for (const y of [.3, 1.3, 2.4]) { const h = new T.Mesh(new T.BoxGeometry(.06, .08, 4.4), mat); h.position.y = y; g.add(h); }
+    const caja = { x0:SALIDA.x - .25, x1:SALIDA.x + .25, z0:SALIDA.z - 2.3, z1:SALIDA.z + 2.3, alto:true };
+    colCajas.push(caja); porton = { g, caja }; }
+  // red de senderos para que patrullen
+  for (const [[x1, z1], [x2, z2]] of M3.SENDEROS) {
+    const n = (x, z) => { let k = nodos.findIndex(p => Math.hypot(p.x - x, p.z - z) < .8); if (k < 0) { nodos.push({ x, z, vec:[] }); k = nodos.length - 1; } return k; };
+    const a = n(x1, z1), c = n(x2, z2); nodos[a].vec.push(c); nodos[c].vec.push(a);
+  }
+  // modelos 3D de los animatrónicos (opcionales)
+  const cargador = new ADDONS.GLTFLoader(); cargador.setCrossOrigin("anonymous");
+  for (const q in MODELOS) cargador.loadAsync(U4(MODELOS[q])).then(g => ponerModelo(q, g)).catch(() => {});
+  for (const q in CAMINAR) {
+    const v = document.createElement("video"); v.crossOrigin = "anonymous"; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto";
+    v.addEventListener("loadeddata", () => ponerVideo(q, v), { once:true }); v.src = U4(CAMINAR[q]); v.load();
+  }
+  // los animatrónicos
+  ENEM = {
+    oso:   { q:"oso",   x0:0,     z0:-24,  activo:0, ve:16, oye:15, vPatrulla:2, vCaza:5.2 },
+    zorro: { q:"zorro", x0:-24,   z0:4.8,  activo:1, ve:14, oye:11, vPatrulla:2.4, vCaza:5.7 },
+    lobo:  { q:"lobo",  x0:22,    z0:-18,  activo:3, ve:99, oye:0,  vPatrulla:0,   vCaza:6.8 },
+  };
+}
+
+function ponerVideo(q, v){
+  const T = THREE, col = new T.VideoTexture(v), alf = new T.VideoTexture(v);
+  col.colorSpace = T.SRGBColorSpace; col.repeat.set(.5, 1); alf.repeat.set(.5, 1); alf.offset.set(.5, 0);
+  const p = M3.PERS[q];
+  p.m.material = new T.MeshStandardMaterial({ map:col, alphaMap:alf, transparent:true, alphaTest:.4, side:T.DoubleSide, roughness:.75 });
+  p.asp = (v.videoWidth / 2) / v.videoHeight; p.alto = PERS_ALTO[q] / .9; p.offY = -.02 * p.alto;   // la figura ocupa el 90% del alto del video
+  ENEM[q].video = v; v.play().catch(() => {});
+}
+function ponerModelo(q, gltf){
+  const T = THREE, m = gltf.scene; m.updateMatrixWorld(true); m.traverse(o => { if (o.isSkinnedMesh) o.skeleton.update(); });
+  const caja = new T.Box3().setFromObject(m, true), alto = (caja.max.y - caja.min.y) || 1, s = PERS_ALTO[q] / alto;
+  m.scale.setScalar(s); m.position.set(-(caja.max.x + caja.min.x) / 2 * s, -caja.min.y * s, -(caja.max.z + caja.min.z) / 2 * s);
+  const piv = new T.Group(); piv.add(m); piv.visible = false; M3.esc.add(piv);
+  const mats = [];
+  m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = CALIDAD_ALTA; o.frustumCulled = false;
+    o.material = Array.isArray(o.material) ? o.material.map(x => x.clone()) : o.material.clone(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => mats.push(x)); } });
+  const e = ENEM[q]; e.modelo = piv; e.mats = mats; e.dir = 0;
+  if (gltf.animations.length) {
+    e.mixer = new T.AnimationMixer(m); const clips = gltf.animations;
+    const caminar = clips.find(c => /walk|camin/i.test(c.name)) || clips.find(c => /run|corr/i.test(c.name)) || clips[0];
+    e.accion = e.mixer.clipAction(caminar); e.accion.play();
+    const quieto = clips.find(c => /idle|quieto|stand/i.test(c.name)); if (quieto && quieto !== caminar) { e.quieto = e.mixer.clipAction(quieto); e.quieto.play(); }
+  }
+}
+
+/* ======================= EMPEZAR / REINICIAR ======================= */
+function empezar(){
+  ctx(); document.getElementById("menu").style.display = "none"; document.getElementById("pantalla").style.display = "none";
+  document.getElementById("jumpscare").style.display = "none";
+  document.getElementById("juego").style.display = "block"; document.getElementById("hud").style.display = "block";
+  if (ES_TACTIL) document.getElementById("tactil").style.display = "block";
+  Object.assign(J, { x:0, z:27.2, yaw:0, pitch:0, aguante:100, bateria:100, linterna:true, corriendo:false, cansado:false }); if (modoCorrer) cambiarCorrer();
+  salidaAbierta = false; porton.g.visible = true; if (!colCajas.includes(porton.caja)) colCajas.push(porton.caja);
+  for (const g of gens) ponerGenerador(g, false);
+  for (const p of pilas) { p.tomada = false; p.m.visible = true; }
+  for (const o of M3.luces) { const cerca = gens.some(g => distA(o, g) < 14); o.apagable = cerca; }
+  actualizarLuces();
+  for (const q in ENEM) { const e = ENEM[q]; Object.assign(e, { x:e.x0, z:e.z0, estado:"patrulla", destino:null, previo:null, perdido:0, atascoT:0, atascoRef:[e.x0, e.z0], pasoT:0, huye:0, visto:false, rodeo:0 }); }
+  avisar("Encendé los 5 generadores del parque y escapá por la boletería", 6);
+  activarPantallaCompleta();
+  if (!ES_TACTIL) bloquearMouse();
+  jugando = true; pausado = false;
+}
+const distA = (o, g) => { const wp = new THREE.Vector3(); o.l.getWorldPosition(wp); return Math.hypot(wp.x - g.x, wp.z - g.z); };
+function ponerGenerador(g, on){
+  g.on = on; g.foco.material.emissive.setHex(on ? 0x20ff40 : 0xff2020); g.luz.color.setHex(on ? 0x30ff50 : 0xff3020);
+}
+function actualizarLuces(){
+  // los faroles del parque se prenden cuando encendés el generador de esa zona
+  for (const o of M3.luces) {
+    const on = !o.apagable || gens.some(g => g.on && distA(o, g) < 14);
+    o.encendida = on; o.l.intensity = on ? o.base : 0; if (o.b) o.b.material.emissiveIntensity = on ? 4 : 0;
+  }
+}
+function avisar(t, seg = 3){ aviso = t; avisoT = seg; }
+
+/* ======================= CHOQUES ======================= */
+function libre(x, z, r){
+  for (const c of colCajas) if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false;
+  return true;
+}
+function resolver(o, r){
+  for (const c of colCajas) {
+    if (o.x > c.x0 - r && o.x < c.x1 + r && o.z > c.z0 - r && o.z < c.z1 + r) {
+      const izq = o.x - (c.x0 - r), der = (c.x1 + r) - o.x, aba = o.z - (c.z0 - r), arr = (c.z1 + r) - o.z, m = Math.min(izq, der, aba, arr);
+      if (m === izq) o.x = c.x0 - r; else if (m === der) o.x = c.x1 + r; else if (m === aba) o.z = c.z0 - r; else o.z = c.z1 + r;
+    }
+  }
+  for (const [cx, cz, cr] of colCirc) { const dx = o.x - cx, dz = o.z - cz, d = Math.hypot(dx, dz), mn = cr + r; if (d < mn && d > 1e-4) { o.x = cx + dx / d * mn; o.z = cz + dz / d * mn; } }
+  o.x = Math.max(-72, Math.min(72, o.x)); o.z = Math.max(-72, Math.min(72, o.z));
+}
+const enMuelle = (x, z) => x > MUELLE.x0 && x < MUELLE.x1 && z > MUELLE.z0 && z < MUELLE.z1;
+const enAgua = (x, z) => Math.hypot(x - 43, (z - 5) / 1.3) < 14.6 && !enMuelle(x, z);
+function moverCon(o, dx, dz, r){
+  const ax = o.x, az = o.z; o.x += dx; o.z += dz; resolver(o, r);
+  if (enAgua(o.x, o.z)) { o.x = ax; o.z = az; }
+}
+function alturaPiso(x, z){
+  if (enMuelle(x, z)) return .46;
+  if (Math.abs(x) < 3.5 && z > 23 && z < 29) return .02;
+  if (Math.abs(x) > 3.5 && Math.abs(x) < 6.7 && z > 25.5 && z < 29.5) return .15;
+  return Math.max(0, M3.altura(x, z));
+}
+// ¿se ven? (las paredes y edificios tapan; los árboles no)
+function hayVista(ax, az, bx, bz){
+  const dx = bx - ax, dz = bz - az;
+  for (const c of colCajas) {
+    if (!c.alto) continue;
+    let t0 = 0, t1 = 1;
+    for (const [p, d, mn, mx] of [[ax, dx, c.x0, c.x1], [az, dz, c.z0, c.z1]]) {
+      if (Math.abs(d) < 1e-6) { if (p < mn || p > mx) { t0 = 2; break; } continue; }
+      let a = (mn - p) / d, b = (mx - p) / d; if (a > b) [a, b] = [b, a]; t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) break;
+    }
+    if (t0 <= t1 && t0 < 1) return false;
+  }
+  return true;
+}
+
+/* ======================= CONTROLES ======================= */
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase(); tecla[k] = true;
+  if (!jugando) return;
+  if (k === "f") { if (J.bateria > 0) { J.linterna = !J.linterna; sfx.click(); } }
+  if (k === "shift" && !e.repeat) cambiarCorrer();
+  if (k === " ") e.preventDefault();
+});
+addEventListener("keyup", e => { tecla[e.key.toLowerCase()] = false; });
+function bloquearMouse(){ const c = M3.ren.domElement; if (c.requestPointerLock) { try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch(e) {} } }
+document.addEventListener("mousemove", e => {
+  if (!jugando || pausado || document.pointerLockElement !== M3.ren.domElement) return;
+  J.yaw -= e.movementX * .0022; J.pitch = Math.max(-1.3, Math.min(1.3, J.pitch - e.movementY * .0022));
+});
+document.addEventListener("pointerlockchange", () => {
+  if (ES_TACTIL || !jugando) return;
+  pausado = document.pointerLockElement !== M3.ren.domElement;
+  document.getElementById("pausa").style.display = pausado ? "flex" : "none";
+});
+document.getElementById("pausa").addEventListener("click", () => bloquearMouse());
+// celular: joystick a la izquierda, arrastrar a la derecha para mirar
+(function tactil(){
+  const zona = document.getElementById("joyZona"), palo = document.getElementById("joyPalo"); let id = null, cx = 0, cy = 0;
+  zona.addEventListener("touchstart", e => { const t = e.changedTouches[0]; id = t.identifier; const r = zona.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; mover(t); e.preventDefault(); }, { passive:false });
+  const mover = t => { const dx = t.clientX - cx, dy = t.clientY - cy, d = Math.min(1, Math.hypot(dx, dy) / 55), a = Math.atan2(dy, dx); joy.x = Math.cos(a) * d; joy.y = Math.sin(a) * d; palo.style.transform = `translate(${joy.x * 45}px,${joy.y * 45}px)`; };
+  zona.addEventListener("touchmove", e => { for (const t of e.changedTouches) if (t.identifier === id) mover(t); e.preventDefault(); }, { passive:false });
+  const fin = e => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; joy.x = joy.y = 0; palo.style.transform = ""; } };
+  zona.addEventListener("touchend", fin); zona.addEventListener("touchcancel", fin);
+  const mira = document.getElementById("miraZona"); let mid = null, lx = 0, ly = 0;
+  mira.addEventListener("touchstart", e => { const t = e.changedTouches[0]; mid = t.identifier; lx = t.clientX; ly = t.clientY; e.preventDefault(); }, { passive:false });
+  mira.addEventListener("touchmove", e => { for (const t of e.changedTouches) if (t.identifier === mid) { J.yaw -= (t.clientX - lx) * .005; J.pitch = Math.max(-1.3, Math.min(1.3, J.pitch - (t.clientY - ly) * .005)); lx = t.clientX; ly = t.clientY; } e.preventDefault(); }, { passive:false });
+  mira.addEventListener("touchend", e => { for (const t of e.changedTouches) if (t.identifier === mid) mid = null; });
+  const mantener = (id, set) => { const b = document.getElementById(id); b.addEventListener("touchstart", e => { set(true); e.preventDefault(); }, { passive:false }); b.addEventListener("touchend", () => set(false)); b.addEventListener("touchcancel", () => set(false)); };
+  mantener("bUsar", v => botonUsar = v);
+  document.getElementById("bCorrer").addEventListener("touchstart", e => { cambiarCorrer(); e.preventDefault(); }, { passive:false });
+  document.getElementById("bLinterna").addEventListener("touchstart", e => { if (J.bateria > 0) { J.linterna = !J.linterna; sfx.click(); } e.preventDefault(); }, { passive:false });
+})();
+
+function cambiarCorrer(){
+  modoCorrer = !modoCorrer;
+  document.getElementById("bCorrer").classList.toggle("on", modoCorrer);
+  document.getElementById("corrTxt").textContent = modoCorrer ? "🏃 CORRIENDO" : "🚶 CAMINANDO";
+}
+
+/* ======================= BUCLE ======================= */
+let ultimo = performance.now(), t4 = 0, sacudirCam = 0;
+function cuadro(ahora){
+  requestAnimationFrame(cuadro);
+  const dt = Math.min(.05, (ahora - ultimo) / 1000); ultimo = ahora;
+  if (!listoMundo || document.getElementById("juego").style.display !== "block") return;
+  if (jugando && !pausado) { t4 += dt; actualizarJugador(dt); actualizarEnemigos(dt); actualizarObjetivos(dt); }
+  if (ataque) { ataque.t += dt; const e = ENEM[ataque.q], k = Math.min(1, ataque.t / .55), fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw);
+    e.x = ataque.desde.x + (J.x + fx * 1.05 - ataque.desde.x) * k; e.z = ataque.desde.z + (J.z + fz * 1.05 - ataque.desde.z) * k;
+    J.pitch += (Math.atan2(PERS_ALTO[ataque.q] * .82 - 1.62, 1.05) - J.pitch) * Math.min(1, dt * 10);   // mirás para arriba, a la cara e.vx = e.vz = 0; e.iluminado = true; e.dormido = false;
+    sacudirCam = .5; }
+  dibujar(dt);
+}
+requestAnimationFrame(cuadro);
+
+function actualizarJugador(dt){
+  // A / D (o las flechas, o el joystick de costado) giran: das la vuelta completa en vez de caminar de costado
+  const giro = (tecla["a"] || tecla["arrowleft"] ? 1 : 0) - (tecla["d"] || tecla["arrowright"] ? 1 : 0) - (Math.abs(joy.x) > .15 ? joy.x : 0);
+  J.yaw += giro * 2.5 * dt;
+  const ax = 0;
+  let az = (tecla["w"] || tecla["arrowup"] ? 1 : 0) - (tecla["s"] || tecla["arrowdown"] ? 1 : 0) - joy.y;
+  const mag = Math.min(1, Math.hypot(ax, az));
+  const quiereCorrer = modoCorrer && az > .2;
+  J.corriendo = quiereCorrer && J.aguante > 0 && mag > .1;
+  J.aguante = Math.max(0, Math.min(100, J.aguante + (J.corriendo ? -8 : (mag > .1 ? 12 : 20)) * dt));   // corriendo aguanta unos 12 segundos
+  if (J.aguante <= 0) J.cansado = true; if (J.aguante > 30) J.cansado = false;
+  if (J.cansado) J.corriendo = false;
+  const vel = J.corriendo ? 7.6 : 4.4;
+  if (mag > .05) {
+    const n = Math.hypot(ax, az), fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw), rx = Math.cos(J.yaw), rz = -Math.sin(J.yaw);
+    const dx = (rx * ax + fx * az) / n * mag * vel * dt, dz = (rz * ax + fz * az) / n * mag * vel * dt;
+    moverCon(J, dx, dz, .32);
+    J.bob += dt * (J.corriendo ? 13 : 8.5) * mag; J.paso += dt * mag;
+    if (J.paso > (J.corriendo ? .33 : .52)) { J.paso = 0; sfx.paso(J.corriendo ? .26 : .14); }
+  }
+  // linterna
+  if (J.linterna) { J.bateria = Math.max(0, J.bateria - dt * .62); if (J.bateria <= 0) { J.linterna = false; avisar("Se te acabó la pila de la linterna", 3); } }
+}
+
+function actualizarEnemigos(dt){
+  const cam = M3.camJ, gOn = gens.filter(g => g.on).length;
+  let cercano = 99;
+  for (const q in ENEM) {
+    const e = ENEM[q]; if (gOn < e.activo) { e.dormido = true; continue; }
+    if (e.dormido) { e.dormido = false; if (q !== "oso") avisar(q === "lobo" ? "Algo despertó en el bosque… no le saques la vista de encima" : "Escuchás pasos entre los árboles…", 4); }
+    const dx = J.x - e.x, dz = J.z - e.z, d = Math.hypot(dx, dz);
+    if (d < 1.05) return morir(q);
+    const vista = (e.verT = (e.verT || 0) - dt) <= 0 ? (e.verT = .2, e.vistaCache = hayVista(e.x, e.z, J.x, J.z)) : e.vistaCache;
+    let objetivo = null, vel = e.vPatrulla;
+    if (q === "lobo") {
+      // el lobo solo se mueve cuando no lo mirás
+      const fx = -Math.sin(J.yaw), fz = -Math.cos(J.yaw), ang = Math.acos(Math.max(-1, Math.min(1, (-dx * fx + -dz * fz) / (d || 1))));
+      e.visto = ang < .78 && d < 40 && vista;
+      if (e.visto) { vel = 0; } else { objetivo = { x:J.x, z:J.z }; vel = e.vCaza; }
+      e.estado = "caza";
+    } else {
+      // el zorro: si le das con la linterna, se encandila y huye
+      if (q === "zorro") {
+        const fx = -Math.sin(J.yaw) * Math.cos(J.pitch), fz = -Math.cos(J.yaw) * Math.cos(J.pitch);
+        const ang = Math.acos(Math.max(-1, Math.min(1, (-dx * fx + -dz * fz) / (d || 1))));
+        e.iluminado = J.linterna && d < 18 && ang < .42 && vista;
+        if (e.iluminado && e.huye <= 0) { e.huye = 4; e.estado = "patrulla"; e.destino = null; tono(900, 400, .25, .12, "triangle"); }
+      }
+      if (e.huye > 0) { e.huye -= dt; objetivo = { x:e.x - dx, z:e.z - dz }; vel = 5; }
+      else {
+        const meVe = vista && (d < e.ve) && (d < 6 || J.linterna || q === "oso");
+        const meOye = J.corriendo && d < e.oye;
+        if (meVe || meOye) { if (e.estado !== "caza") { e.estado = "caza"; if (d > 4) sfx.alerta(); } e.perdido = 0; e.ultimo = { x:J.x, z:J.z }; }
+        else if (e.estado === "caza") { e.perdido += dt; if (e.perdido > 5) { e.estado = "patrulla"; e.destino = null; } }
+        if (e.estado === "caza") { objetivo = e.ultimo || { x:J.x, z:J.z }; vel = e.vCaza; }
+      }
+    }
+    if (e.estado === "caza" && q !== "lobo") cercano = Math.min(cercano, d);
+    if (q === "lobo" && !e.dormido) cercano = Math.min(cercano, d + 6);
+    // patrulla por los senderos
+    if (!objetivo) {
+      if (e.destino === null || e.destino === undefined) { e.destino = nodoCercano(e.x, e.z); }
+      const n = nodos[e.destino];
+      if (Math.hypot(n.x - e.x, n.z - e.z) < .8) { const ops = n.vec.filter(k => k !== e.previo); const sig = (ops.length ? ops : n.vec)[Math.floor(Math.random() * (ops.length || n.vec.length))]; e.previo = e.destino; e.destino = sig; }
+      objetivo = nodos[e.destino];
+    }
+    // si se traba contra algo, da un rodeo
+    if (e.rodeo > 0) { e.rodeo -= dt; objetivo = { x:e.x + e.rx, z:e.z + e.rz }; }
+    if (vel > 0 && objetivo) {
+      const ox = objetivo.x - e.x, oz = objetivo.z - e.z, od = Math.hypot(ox, oz);
+      if (od > .05) moverCon(e, ox / od * Math.min(od, vel * dt), oz / od * Math.min(od, vel * dt), .45);
+      e.atascoT += dt;
+      if (e.atascoT > 1.2) { const av = Math.hypot(e.x - e.atascoRef[0], e.z - e.atascoRef[1]);
+        if (av < vel * .35 && e.rodeo <= 0) { const s = Math.random() < .5 ? 1 : -1; e.rx = -oz / (od || 1) * 4 * s; e.rz = ox / (od || 1) * 4 * s; e.rodeo = 1.1; if (e.estado === "patrulla") e.destino = nodoCercano(e.x, e.z); }
+        e.atascoT = 0; e.atascoRef = [e.x, e.z]; }
+      // pasos que se escuchan
+      e.pasoT += dt * vel; if (e.pasoT > 1.5) { e.pasoT = 0; const v = Math.max(0, 1 - d / 22); if (v > 0) (q === "oso" ? sfx.pasoPesado(v * .5) : sfx.paso(v * .3)); }
+    }
+  }
+  for (const q in ENEM) { const e = ENEM[q]; if (e.ax !== undefined) { e.vx = (e.x - e.ax) / dt; e.vz = (e.z - e.az) / dt; } e.ax = e.x; e.az = e.z; }
+  // latido cuando te persiguen
+  latidoT -= dt;
+  if (cercano < 16 && latidoT <= 0) { sfx.latido(.15 + (1 - cercano / 16) * .35); latidoT = .45 + cercano / 16 * .7; }
+}
+function nodoCercano(x, z){ let k = 0, m = 1e9; nodos.forEach((n, i) => { const d = Math.hypot(n.x - x, n.z - z); if (d < m) { m = d; k = i; } }); return k; }
+
+function actualizarObjetivos(dt){
+  let pista = "";
+  // generadores: mantené E cerca para encenderlo
+  const g = gens.find(g => !g.on && Math.hypot(g.x - J.x, g.z - J.z) < 1.9);
+  const usar = tecla["e"] || botonUsar;
+  if (g) {
+    pista = ES_TACTIL ? "Mantené USAR para encender el generador" : "Mantené E para encender el generador";
+    if (usar) { usoT += dt; if (usoT >= 3) { usoT = 0; ponerGenerador(g, true); actualizarLuces(); sfx.generador();
+      const n = gens.filter(g => g.on).length;
+      avisar(n < 5 ? `Generador del ${g.nombre} encendido (${n}/5)` : "¡Todos encendidos! El portón de la boletería se abrió: ¡escapá!", 4);
+      if (n === 5) { salidaAbierta = true; porton.g.visible = false; colCajas = colCajas.filter(c => c !== porton.caja); sfx.porton(); } } }
+    else usoT = Math.max(0, usoT - dt * 2);
+  } else usoT = 0;
+  // pilas
+  for (const p of pilas) if (!p.tomada && Math.hypot(p.x - J.x, p.z - J.z) < 1.3) { p.tomada = true; p.m.visible = false; J.bateria = Math.min(100, J.bateria + 45); sfx.pila(); avisar("Pila para la linterna (+45%)", 2.5); }
+  // salida
+  const dS = Math.hypot(J.x - SALIDA.x, J.z - SALIDA.z);
+  if (!salidaAbierta && dS < 2.2) pista = "El portón está cerrado: encendé los 5 generadores";
+  if (salidaAbierta && dS < 1.6) return ganar();
+  document.getElementById("pista").textContent = pista;
+  document.getElementById("usoBarra").style.display = usoT > 0 ? "block" : "none";
+  document.querySelector("#usoBarra i").style.width = (usoT / 3 * 100) + "%";
+}
+
+/* ======================= DIBUJO ======================= */
+function dibujar(dt){
+  const T = THREE, cam = M3.camJ;
+  J.y = alturaPiso(J.x, J.z);
+  const bob = Math.sin(J.bob) * (J.corriendo ? .06 : .035);
+  sacudirCam = Math.max(0, sacudirCam - dt);
+  cam.position.set(J.x + (Math.random() - .5) * .12 * sacudirCam, J.y + 1.62 + bob + (Math.random() - .5) * .12 * sacudirCam, J.z);
+  cam.rotation.set(J.pitch, J.yaw, Math.sin(J.bob * .5) * (J.corriendo ? .012 : .005), "YXZ");
+  linterna.intensity = ataque ? (Math.random() < .3 ? 0 : 6) : J.linterna ? 70 * (J.bateria < 15 ? (Math.random() < .1 ? .2 : .8) : 1) : 0;   // en el ataque la linterna parpadea
+  // animatrónicos
+  for (const k in M3.PERS) M3.PERS[k].m.visible = false;
+  for (const q in ENEM) {
+    const e = ENEM[q], p = M3.PERS[q]; if (!p) continue;
+    if (e.modelo) {                                              // modelo 3D de verdad: camina, gira y se anima
+      e.modelo.visible = !e.dormido; if (e.dormido) continue;
+      const v = Math.hypot(e.vx || 0, e.vz || 0), dx = cam.position.x - e.x, dz = cam.position.z - e.z;
+      const objetivoDir = v > .2 ? Math.atan2(e.vx, e.vz) : Math.atan2(dx, dz);
+      let dd = objetivoDir - e.dir; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); e.dir += dd * Math.min(1, dt * 8);
+      e.modelo.position.set(e.x, alturaPiso(e.x, e.z), e.z); e.modelo.rotation.y = e.dir + GIRO_MODELO[q];
+      if (e.mixer) { const k = Math.min(1, v / 1.2);
+        if (e.quieto) { e.accion.setEffectiveWeight(k); e.quieto.setEffectiveWeight(1 - k); e.mixer.update(dt * (q === "lobo" && e.visto ? 0 : 1)); }
+        else e.mixer.update(dt * (v > .2 ? Math.max(.6, v / 1.8) : 0)); }
+      const op = q === "zorro" ? (e.iluminado ? 1 : .3) : 1;
+      for (const mt of e.mats) { mt.transparent = op < 1; mt.opacity = op; }
+      continue;
+    }
+    if (e.dormido) { if (e.video && !e.video.paused) e.video.pause(); continue; }
+    if (e.video) {                                               // camina solo cuando se mueve (el lobo se congela cuando lo mirás)
+      const v = Math.hypot(e.vx || 0, e.vz || 0);
+      if (v > .2 || ataque) { e.video.playbackRate = Math.max(.6, Math.min(2.2, (v || 4) / 2.2)); if (e.video.paused) e.video.play().catch(() => {}); }
+      else if (!e.video.paused) e.video.pause();
+    }
+    p.m.visible = true; p.m.position.set(e.x, alturaPiso(e.x, e.z) + (p.offY || 0), e.z); p.m.scale.set(p.alto * p.asp, p.alto, 1);
+    p.m.rotation.y = Math.atan2(cam.position.x - e.x, cam.position.z - e.z);
+    p.m.material.opacity = q === "zorro" ? (e.iluminado ? 1 : .3) : 1;
+  }
+  // fuego de la chimenea y niebla
+  M3.fuegoG.children.forEach((f, i) => { const k = 1 + Math.sin(t4 * (11 + i * 3)) * .08; f.scale.set(k, k * (1 + Math.sin(t4 * 17 + i) * .12), 1); });
+  M3.luzFuego.intensity = 3.2 + Math.sin(t4 * 13) * .5 + Math.sin(t4 * 31) * .3;
+  M3.luzCabana.intensity = Math.random() < .01 ? 1.5 : 7;
+  for (const [i, m] of M3.nieblas.entries()) { if (m.userData.x0 === undefined) m.userData.x0 = m.position.x; m.position.x = m.userData.x0 + Math.sin(t4 * .05 + i) * 3; m.rotation.y = Math.atan2(cam.position.x - m.position.x, cam.position.z - m.position.z); }
+  M3.agua.normalMap.offset.set(t4 * .004, t4 * .006);
+  M3.hemi.intensity = .45;
+  M3.pRender.camera = cam; M3.grano.uniforms.t.value = t4;
+  M3.comp.render();
+  // HUD
+  document.getElementById("gensTxt").textContent = gens.filter(g => g.on).length + "/5";
+  const b = document.querySelector("#batBarra i"); b.style.width = J.bateria + "%"; b.style.background = J.bateria > 30 ? "#ffd35a" : "#e33";
+  const a = document.querySelector("#aguBarra i"); a.style.width = J.aguante + "%"; a.style.background = J.cansado ? "#e33" : "#9cf";
+  if (avisoT > 0) { avisoT -= dt; document.getElementById("aviso").textContent = aviso; document.getElementById("aviso").style.opacity = Math.min(1, avisoT); }
+  else document.getElementById("aviso").style.opacity = 0;
+}
+
+/* ======================= MORIR / GANAR ======================= */
+function terminarJuego(){
+  jugando = false; if (document.exitPointerLock) document.exitPointerLock();
+  ["hud","tactil","pausa"].forEach(id => document.getElementById(id).style.display = "none");
+}
+let ataque = null;
+function morir(q){
+  if (!jugando) return; terminarJuego();
+  // 1) el animatrónico se te tira encima (te da vuelta la cabeza hacia él) con un grito
+  const e = ENEM[q]; ataque = { q, t:0, desde:{ x:e.x, z:e.z } };
+  J.yaw = Math.atan2(-(e.x - J.x), -(e.z - J.z)); J.pitch = .05;
+  sfx.grito(); document.getElementById("flash").animate([{ opacity:0 }, { opacity:.55 }, { opacity:0 }, { opacity:.4 }, { opacity:0 }], { duration:900 });
+  // 2) después, el video del ataque
+  setTimeout(() => videoMuerte(q), 950);
+}
+function videoMuerte(q){
+  ataque = null;
+  const js = document.getElementById("jumpscare"), v = document.getElementById("jsVideo"); let fin = false;
+  const terminar = () => { if (fin) return; fin = true; v.pause(); js.style.display = "none"; document.getElementById("juego").style.display = "none";
+    mostrarPantalla("ESTÁS MUERTO", NOMBRES[q] + " TE ATRAPÓ", [["REINTENTAR", empezar], ["MENÚ", volverMenu]]); };
+  js.style.display = "block"; v.onended = terminar; v.src = videoCache[q] || JSV[q]; v.currentTime = 0; v.play().catch(terminar); setTimeout(terminar, 15000);
+}
+function ganar(){
+  terminarJuego(); document.getElementById("juego").style.display = "none";
+  mostrarPantalla("¡ESCAPASTE!", "Saliste vivo del Bosque Encantado.", [["JUGAR DE NUEVO", empezar], ["MENÚ", volverMenu]]);
+}
+function mostrarPantalla(t, txt, botones){
+  const p = document.getElementById("pantalla"); p.style.display = "flex";
+  document.getElementById("pTitulo").textContent = t; document.getElementById("pTexto").textContent = txt;
+  const b = document.getElementById("pBotones"); b.innerHTML = "";
+  botones.forEach(([n, fn], i) => { const x = document.createElement("button"); x.className = "btn-menu" + (i ? " sec" : ""); x.textContent = n; x.onclick = fn; b.appendChild(x); });
+}
+function volverMenu(){ document.getElementById("pantalla").style.display = "none"; document.getElementById("menu").style.display = "flex"; }
+function activarPantallaCompleta(){
+  const el = document.documentElement, pedir = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (pedir && !document.fullscreenElement && !document.webkitFullscreenElement) { try { const r = pedir.call(el); if (r && r.catch) r.catch(() => {}); } catch(e) {} }
+  if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
+}
+
+</script>
+</body>
+</html>
